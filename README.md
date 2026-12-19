@@ -1,5 +1,21 @@
 # Sako
-A shared-purchase order for any group of items. Set a supplier, total and deadline. People contribute to one order. The supplier is paid when the funding target is reached. If the order expires underfunded, each contributor can claim their own share.
+
+**Buy together. Pay the supplier only when the group reaches its target.**
+
+[Try the live demo](https://sako-group-orders.vercel.app/#order) · [Verify a Stellar Testnet payout](https://stellar.expert/explorer/testnet/tx/8886ce8460d10173c18f9051025693414e8c0f25a7212e001a5d1c42e256466a)
+
+A parent group collecting for classroom supplies doesn't just need to know who paid. It needs a rule for when the supplier can get the money and a way for members to get their own share back if the order falls short. Sako gives the group one shareable order with an agreed item list, supplier, target, and deadline. The same flow works for any bundle of items.
+
+## Judge walkthrough (no wallet needed)
+
+1. Open the [live demo](https://sako-group-orders.vercel.app/#order) and select **Classroom supplies**. The order starts at **80 / 100**.
+2. Click **Contribute the final 20**. The demo shows the full 100 paid to the stationery shop, not just the last contribution.
+3. Click **Try a missed deadline**, then **Claim your 20 credits** to see the other outcome. This is an alternative scenario, not a refund of an already paid order.
+4. Open the [signed payout](https://stellar.expert/explorer/testnet/tx/8886ce8460d10173c18f9051025693414e8c0f25a7212e001a5d1c42e256466a) and [refund receipt](https://stellar.expert/explorer/testnet/tx/fa5bd5ea42e3d725909ba049b82cdbf5a0b0d7a676fdac7b76ccc0301add9360). The walkthrough uses simulated credits; these receipts are separate, real testnet transactions.
+
+## Why Stellar?
+
+A spreadsheet can track contributions; it cannot enforce release or repayment. Sako uses a Soroban contract to hold test funds and enforce the agreed supplier, funding target, and deadline. It pays the supplier within the final contribution transaction. If the order expires underfunded, the original contributors can claim their own shares without asking the organizer. This verifies payment rules, not whether physical goods were delivered. Sako is a testnet prototype, not a real-money service.
 
 ## Run the web app
 Requires Node.js 22 or newer.
@@ -10,8 +26,6 @@ npm test
 npm run build
 npx --yes serve web
 ```
-
-Open the site and choose **Classroom supplies**. Click **Contribute the final 20** to see the simulated payout. Click **Try a missed deadline** to see the simulated refund. No account or wallet is required for the simulation.
 
 **Stellar Testnet only:** To create a new signed order, use the official Varial (formerly Freighter) browser wallet with a disposable, faucet-funded testnet account. Enter an order, items, a testnet supplier address, target and deadline. Approve in the wallet, then copy the order link. The app uses the wallet for signing. It never requests recovery phrases, supports mainnet or promises delivery by the supplier.
 
