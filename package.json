@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"esbuild live.mjs --bundle --minify --platform=browser --outfile=web/live.js","test":"node --test test/wallet.test.mjs"},"dependencies":{"@stellar/freighter-api":"6.0.1","@stellar/stellar-sdk":"14.6.1","esbuild":"0.28.2"},"name":"sako","devDependencies":{"jsdom":"^31.3.0"}}
