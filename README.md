@@ -19,6 +19,12 @@ Click **View a real Stellar order** on the [public site](https://sako-group-orde
 
 Any Sako order link can be read without connecting a wallet. The app reads the contract instance over Stellar RPC, verifies that it uses the deployed Sako code, and compares the shared item list to the commitment on-chain. A wallet is still required to create an order, contribute, or claim a refund. The displayed supplier wallet is the recorded destination, not identity verification.
 
+## My Refund
+
+If a testnet order expires below its target, each contributor can open the shared order and click **Check my refund**. After the wallet shares its public address, Sako reads that address’s contribution from Stellar and shows the exact test XLM amount before asking for a signature. A separate **Claim refund** action rechecks the amount and opens the wallet approval. No signed transaction is needed to check the amount. The same on-chain refund rules still apply.
+
+A disposable testnet wallet saw `1.2345678 test XLM` before any signature, signed once to claim it, and then had nothing left to claim. [Verified testnet refund](https://stellar.expert/explorer/testnet/tx/a271182c6a9b41f84962286fb9b9f558d91925db73f7b09d2b7c5ee9d666e8be). The test ran Sako’s handlers with an SDK test signer; it did not exercise the browser wallet popup.
+
 ## Why Stellar?
 
 A spreadsheet can track contributions; it cannot enforce release or repayment. Sako uses a Soroban contract to hold test funds and enforce the agreed supplier, funding target, and deadline. It pays the supplier within the final contribution transaction. If the order expires underfunded, the original contributors can claim their own shares without asking the organizer. This verifies payment rules, not whether physical goods were delivered. Sako is a testnet prototype, not a real-money service.

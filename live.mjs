@@ -3,7 +3,7 @@ import freighter from '@stellar/freighter-api';
 import {deployOrder, contribute, refund} from './network.mjs';
 import {connectTestnetWallet} from './wallet.mjs';
 import {wasmHash} from './contract-hash.mjs';
-import {EXAMPLE_PAYOUT, SAMPLE, orderFragment, readOrder} from './order-read.mjs';
+import {EXAMPLE_PAYOUT, SAMPLE, formatXlm, orderFragment, readOrder, readContribution} from './order-read.mjs';
 
 const scale = 10_000_000n;
 const bytes = hex => Uint8Array.from(hex.match(/../g), hexByte => parseInt(hexByte,16));
@@ -14,10 +14,10 @@ function validManifest(m) {
     m.items.join('\n').length <= 500;
 }
 
-export function mount(doc, host, provider = freighter, lookup = readOrder) {
+export function mount(doc, host, provider = freighter, lookup = readOrder, contributionLookup = readContribution, refundOrder = refund) {
   const el = id => doc.getElementById(id);
   const status = msg => { el('liveStatus').textContent = msg; };
-  let wallet, shared, busy = false;
+  let wallet, shared, busy = false, refundQuote;
   el('exampleLive').href = orderFragment(SAMPLE);
   async function connect() {
     status('Checking for a Stellar testnet wallet…');
@@ -47,14 +47,14 @@ export function mount(doc, host, provider = freighter, lookup = readOrder) {
     }));
     el('dest').textContent = 'Fixed supplier wallet: ' + order.supplier;
     const expired = Date.now() / 1000 >= Number(order.deadline);
-    const fmt = value => new Intl.NumberFormat('en',{maximumFractionDigits:7}).format(Number(value)/1e7);
-    el('summary').textContent = fmt(order.raised) + ' of ' + fmt(order.target) +
+    el('summary').textContent = formatXlm(order.raised) + ' of ' + formatXlm(order.target) +
       ' test XLM · ' + (order.paid ? 'Paid to supplier' : expired ? 'Deadline missed' : 'Collecting');
     el('deadline').textContent = 'Funding deadline: ' + new Date(Number(order.deadline)*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
     el('orderLedger').textContent = 'Order last updated on Stellar at ledger ' + new Intl.NumberFormat('en').format(order.updatedLedger) + '.';
     el('amountLabel').hidden = !!order.paid || expired;
     el('pay').hidden = el('pay').disabled = !!order.paid || expired;
-    el('claim').hidden = el('claim').disabled = !!order.paid || !expired;
+    el('myRefund').hidden = order.paid || !expired;
+    if (order.paid || !expired) clearRefundQuote();
     el('samplePayout').hidden = orderLink.id !== SAMPLE.id;
     return true;
   }
@@ -85,6 +85,8 @@ export function mount(doc, host, provider = freighter, lookup = readOrder) {
   }
   async function loadOrder() {
     shared = undefined;
+    clearRefundQuote();
+    el('myRefund').hidden = true;
     el('active').hidden = el('receipt').hidden = el('retryOrder').hidden = true;
     el('create').hidden = false;
     el('connect').hidden = false;
@@ -146,11 +148,54 @@ export function mount(doc, host, provider = freighter, lookup = readOrder) {
     status('Approve the testnet contribution in your wallet…');
     return confirmed(await contribute(wallet,shared.id,BigInt(amount)*scale),'Testnet contribution confirmed.');
   });
+  function clearRefundQuote(message = 'Check the amount on your testnet wallet. Signing is only needed to claim it.') {
+    refundQuote = undefined;
+    el('refundAmount').textContent = message;
+    el('claim').hidden = el('claim').disabled = true;
+  }
+  function revealRefund(orderLink, address, amount) {
+    if (amount === 0n) {
+      clearRefundQuote('No claimable contribution is visible for this testnet wallet.');
+      return;
+    }
+    refundQuote = {orderLink, address, amount};
+    el('refundAmount').textContent = 'You can claim ' + formatXlm(amount) + ' test XLM.';
+    el('claim').hidden = el('claim').disabled = false;
+  }
+  async function currentRefund(orderLink, address) {
+    if (!orderLink || !(await refresh(orderLink)) || el('myRefund').hidden) {
+      throw new Error('Refunds are only available if the order expired below its target.');
+    }
+    const amount = await contributionLookup(orderLink.id, address);
+    if (shared !== orderLink) throw new Error('The open order changed. Check your refund again.');
+    return amount;
+  }
+  el('checkRefund').onclick = () => run(async () => {
+    const orderLink = shared;
+    clearRefundQuote();
+    if (!orderLink || el('myRefund').hidden) throw new Error('Open an expired, underfunded order first.');
+    await connect();
+    const address = wallet.publicKey();
+    status('Checking your contribution on Stellar Testnet…');
+    revealRefund(orderLink,address,await currentRefund(orderLink,address));
+    return 'Amount checked on Stellar Testnet. No transaction was signed.';
+  }, false);
   el('claim').onclick = () => run(async () => {
-    if (!shared) throw new Error('Open a valid group order first.');
+    if (!wallet || !refundQuote || refundQuote.orderLink !== shared) throw new Error('Check your refund amount first.');
+    const {orderLink,address,amount} = refundQuote;
+    status('Rechecking your contribution on Stellar Testnet…');
+    const latest = await currentRefund(orderLink,address);
+    if (latest !== amount) {
+      revealRefund(orderLink,address,latest);
+      return 'The amount changed. Review the updated amount before signing.';
+    }
+    clearRefundQuote('Waiting for your testnet wallet to approve the refund…');
     status('Approve the testnet refund in your wallet…');
-    return confirmed(await refund(wallet,shared.id),'Testnet refund confirmed.');
-  });
+    const result = await refundOrder(wallet,orderLink.id);
+    if (shared !== orderLink) return 'The refund confirmed on Stellar Testnet for the previous order.';
+    clearRefundQuote(formatXlm(amount) + ' test XLM refunded. The receipt is below.');
+    return confirmed(result,'Testnet refund confirmed.');
+  }, false);
   el('copy').onclick = () => run(async () => {
     await host.navigator.clipboard.writeText(host.location.href);
     return 'Order link copied.';

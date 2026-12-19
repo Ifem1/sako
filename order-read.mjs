@@ -1,4 +1,4 @@
-import {Asset, scValToNative, xdr} from '@stellar/stellar-sdk';
+import {Address, Asset, scValToNative, xdr} from '@stellar/stellar-sdk';
 import {network, server} from './network.mjs';
 import {wasmHash} from './contract-hash.mjs';
 export const SAMPLE = {
@@ -26,4 +26,26 @@ export async function readOrder(id, rpcServer = server) {
   const order = scValToNative(row.val());
   if (order.asset !== Asset.native().contractId(network)) throw new Error('This order does not use test XLM.');
   return {...order, updatedLedger: entry.lastModifiedLedgerSeq};
+}
+
+
+export function formatXlm(stroops) {
+  const units = 10_000_000n;
+  const whole = (stroops / units).toLocaleString('en');
+  const fraction = (stroops % units).toString().padStart(7, '0').replace(/0+$/, '');
+  return fraction ? whole + '.' + fraction : whole;
+}
+
+export async function readContribution(orderId, address, rpcServer = server) {
+  const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(orderId).toScAddress(),
+    key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Contribution'), new Address(address).toScVal()]),
+    durability: xdr.ContractDataDurability.persistent(),
+  }));
+  const response = await rpcServer.getLedgerEntries(key);
+  if (response.entries.length === 0) return 0n;
+  const entry = response.entries[0];
+  const amount = scValToNative(entry.val.contractData().val());
+  if (typeof amount !== 'bigint' || amount < 0n) throw new Error('Could not verify the contribution on Stellar Testnet.');
+  return amount;
 }

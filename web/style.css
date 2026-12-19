@@ -75,3 +75,8 @@ footer { padding-block:22px; border-top:1px solid #dfc8ce; }
 #orderLedger,#deadline{font-size:.94rem}
 #active label{display:block;margin:1rem 0}
 #samplePayout{display:inline-block;margin:0 .85rem .65rem 0}
+
+#myRefund{margin-top:1rem;padding:1rem 1.1rem;background:#f8e7eb;border:1px solid #e6c2cb;border-radius:.8rem}
+#myRefund h4{font-size:1.15rem;margin:0}
+#refundAmount{margin:.5rem 0 .85rem}
+#myRefund button{margin:.15rem .3rem .15rem 0}
