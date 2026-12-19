@@ -19,6 +19,14 @@ Click **View a real Stellar order** on the [public site](https://sako-group-orde
 
 Any Sako order link can be read without connecting a wallet. The app reads the contract instance over Stellar RPC, verifies that it uses the deployed Sako code, and compares the shared item list to the commitment on-chain. A wallet is still required to create an order, contribute, or claim a refund. The displayed supplier wallet is the recorded destination, not identity verification.
 
+## My Orders and deadline updates
+
+- **Home** keeps the original simulated payout and refund. [Try the trip dashboard](https://sako-group-orders.vercel.app/orders#demo) without a wallet: it starts at 2,100 of 5,000 credits for the group and 50 of 500 for you. Add 125 to see both totals and the update change.
+- **Create order** sets the group target, payment wallet, deadline and optional same-for-everyone share. The share is part of the order details pinned on-chain, not a payment limit. Contributors may pay different amounts in separate installments until the group target is reached.
+- **Order page** opens from a link anywhere. Anyone can see verified group progress, terms and deadline. A testnet wallet can look up its own contribution without signing, or sign when contributing or claiming. Existing order links still work.
+- **My Orders** keeps links saved on this browser and refreshes from Stellar when opened. The Updates bell shows time remaining, an outstanding share when your wallet is connected, a completed payout, or a possible refund. It does not send emails or push notifications. Your order list does not sync across browsers. Wallets and private keys are never stored by Sako.
+- Live orders are **Stellar Testnet only**. The app offers deadlines up to 90 days, but testnet resets and archived records can interrupt access. This is not a long-term service for holding money. Do not send real funds. If a ledger record cannot be verified, Sako does not present an unverified update as proof.
+
 ## My Refund
 
 If a testnet order expires below its target, each contributor can open the shared order and click **Check my refund**. After the wallet shares its public address, Sako reads that address’s contribution from Stellar and shows the exact test XLM amount before asking for a signature. A separate **Claim refund** action rechecks the amount and opens the wallet approval. No signed transaction is needed to check the amount. The same on-chain refund rules still apply.
