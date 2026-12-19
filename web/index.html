@@ -1,13 +1,13 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sako · Group orders</title><link rel="stylesheet" href="/style.css"></head>
 <body><header><a class="logo" href="/" aria-label="Sako home">Sako<svg class="brand-mark" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg></a><nav aria-label="Main navigation"><a href="/#order">Demo</a><a href="/orders">My Orders</a><a class="navbutton" href="/create">Create order</a></nav></header>
-<main><section class="hero" id="home"><div class="intro"><h1>One order.<br><em>Many hands.</em></h1><p>Pool any amount toward a shared purchase. Your supplier gets paid only when the group reaches its target.</p>
+<main><section class="hero" id="home"><div class="intro"><h1>One order.<br><em>Many hands.</em></h1><p>Chip in at your own pace. The provider gets paid only when the group hits its target. If the deadline passes and the group is short, contributors can claim their own money back.</p>
 <div class="proof"><small>Stellar testnet proof</small><a class="example-live" href="/orders#demo">Try the trip dashboard ↗</a><a id="exampleLive" class="example-live" href="/order">View a real Stellar order ↗</a><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/a0f3d5b7912b513d3f5f7b267e9a7d075f66ca286a52b86b8cd8e06b2cc3e7f7">Supplier payout ↗</a><a target="_blank" rel="noopener noreferrer" href="https://stellar.expert/explorer/testnet/tx/fa5bd5ea42e3d725909ba049b82cdbf5a0b0d7a676fdac7b76ccc0301add9360">Member refund ↗</a></div></div>
 <article id="order" class="open"><div class="weave" aria-hidden="true"></div><div class="cardbody"><div class="topline"><small>Interactive demo · simulated credits</small><button id="reset" class="link">Reset</button></div><label class="selectlabel">Sample order<select id="example"><option value="food">December provisions</option><option value="school">Classroom supplies</option></select></label><p id="items">Rice · 25 kg / Beans · 10 kg / Cooking oil · 5 L</p><div class="ledger"><div><small>Group total</small><div class="total"><strong id="raised">80</strong><span> / 100</span></div></div><span id="state">Collecting</span></div><div class="track" role="progressbar" aria-label="Order funding" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"><i style="width:80%"></i></div><p id="result" role="status">20 credits to go. The full 100 will go to Market cooperative.</p><button id="action">Contribute the final 20 →</button><button id="scenario" class="link">Try a missed deadline</button></div></article></section>
 <section id="live" class="workspace" hidden>
   <a class="backlink" href="/orders">← My Orders</a>
   <div class="page-head"><div><p class="kicker">Stellar Testnet · test XLM only</p><h1 id="liveTitle">Start a shared order</h1></div><button id="connect">Connect testnet wallet</button></div>
   <form id="create">
-    <p class="form-wide hint">Just trying Sako? <a href="/#order">Try the demo</a>. No wallet needed.</p>
+    <p class="form-wide hint">New here? <a href="/orders#demo">Try a sample trip</a> without a wallet. To create a real testnet order, <a href="https://github.com/Ifem1/sako#run-the-web-app" rel="noopener noreferrer" target="_blank">see wallet setup</a>.</p>
     <label class="form-wide">Order name<input name="title" required maxlength="80" placeholder="e.g. December trip"></label>
     <label class="form-wide">What’s the group paying for? <textarea required name="items" rows="3" maxlength="500" placeholder="Hotel rooms&#10;Airport transfer"></textarea></label>
     <label class="form-wide" for="payoutWallet">Wallet that receives the group payment<input id="payoutWallet" name="supplier" required placeholder="G…" pattern="G[A-Z2-7]{55}" aria-describedby="payoutHelp"></label>
@@ -20,13 +20,13 @@
     <button>Create order</button>
   </form>
   <article id="active" hidden>
-    <div class="order-head"><div><p class="kicker">Verified order</p><h2 id="orderName"></h2></div><div><button class="link" id="saveOrder">Save to My Orders</button><button class="secondary" id="copy">Copy order link</button></div></div>
+    <div class="order-head"><div><p class="kicker">Verified order</p><h2 id="orderName"></h2></div><div><button class="link" id="saveOrder">Save to My Orders</button><button class="secondary" id="copy">Copy order link</button></div></div><label id="shareFallback" hidden>Copy this link to share the order<input id="plainShareUrl" readonly></label>
     <div class="metrics">
-      <section><p class="kicker">Group progress</p><p class="amount-mark" id="summary"></p><progress id="groupProgress" max="100" value="0" aria-label="Group progress"></progress><p id="deadline"></p></section>
-      <section><p class="kicker">Your progress</p><p class="amount-mark" id="personalSummary">Connect a testnet wallet to check your contribution. No signature needed.</p><progress id="personalProgress" max="100" value="0" aria-label="Personal progress" hidden></progress><button id="viewPersonal" class="link">Check my progress</button></section>
+      <section><p class="kicker">Group progress</p><p class="amount-mark" id="summary"></p><div  id="groupProgress" aria-valuemax="100" aria-valuenow="0" aria-label="Group progress" class="meter" role="progressbar" aria-valuemin="0"><span aria-hidden="true"></span></div><p id="deadline"></p></section>
+      <section><p class="kicker">Your progress</p><p class="amount-mark" id="personalSummary">Connect a testnet wallet to see what you’ve paid. No signature needed.</p><div  id="personalProgress" aria-valuemax="100" aria-valuenow="0" aria-label="Personal progress" hidden class="meter" role="progressbar" aria-valuemin="0"><span aria-hidden="true"></span></div><button id="viewPersonal" class="link">Check my progress</button></section>
     </div>
-    <details open class="terms"><summary>Order details</summary><ul id="liveItems"></ul><p id="dest"></p><p id="orderLedger"></p><a id="samplePayout" hidden target="_blank" rel="noopener noreferrer">Verify this order’s payout ↗</a></details>
-    <div class="pay-actions"><label id="amountLabel">How much to chip in (test XLM)<input id="amount" type="number" inputmode="decimal" placeholder="e.g. 125" min="0.0000001" step="0.0000001"></label><button id="pay">Contribute</button></div>
+    <details open class="terms"><summary>Order details</summary><ul id="liveItems"></ul><p id="dest"></p><p>When the group hits its target, this wallet receives the full payment. If the group misses the deadline, each contributor can claim their own share back.</p><p id="orderLedger"></p><a id="samplePayout" hidden target="_blank" rel="noopener noreferrer">Verify this order’s payout ↗</a></details>
+    <div id="payActions" class="pay-actions"><label id="amountLabel">How much to chip in (test XLM)<input id="amount" type="number" inputmode="decimal" placeholder="e.g. 125" min="0.0000001" step="0.0000001"></label><button id="pay">Contribute</button></div>
     <section id="myRefund" hidden aria-labelledby="myRefundTitle"><h4 id="myRefundTitle">My Refund</h4><p id="refundAmount" role="status">Check the amount on your testnet wallet. Signing is only needed to claim it.</p><button id="checkRefund">Check my refund</button> <button id="claim" hidden disabled>Claim refund</button></section>
   </article>
   <p id="liveStatus" role="status"></p><button id="retryOrder" hidden>Retry Stellar read</button><a id="receipt" hidden target="_blank" rel="noopener noreferrer">View testnet receipt ↗</a>
@@ -36,13 +36,13 @@
   <div class="dash-tools"><button id="dashConnect" type="button" class="secondary">Connect testnet wallet</button>
     <details class="bell" id="notices"><summary><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></svg> Updates <span id="noticeCount" class="badge">0</span></summary><ul id="noticeList" aria-label="Order updates"></ul></details>
   </div></div>
-  <p class="hint" id="dashStatus" role="status">Saved links stay on this browser. Connect to see your own contributions.</p>
+  <p class="hint" id="dashStatus" role="status">Updates appear here when you open Sako. Saved links stay in this browser.</p>
   <div id="savedOrders" class="saved-grid"></div>
   <div class="dashboard-actions"><a class="button-link" href="/create">Start an order</a><button id="dashDemo" class="link">Try the trip dashboard demo</button><button id="dashRefresh" class="link">Refresh from Stellar</button></div>
   <article id="demoWorkspace" class="trial" hidden>
     <div class="order-head"><div><p class="kicker">Dashboard demo · simulated credits</p><h2>December trip</h2></div><button id="tripReset" class="secondary">Reset demo</button></div>
-    <div class="metrics"><section><p class="kicker">Group progress</p><p id="tripGroup" class="amount-mark"></p><progress max="5000" id="tripGroupBar" aria-label="Demo group progress"></progress></section>
-    <section><p class="kicker">Your progress</p><p id="tripPersonal" class="amount-mark"></p><progress max="500" id="tripPersonalBar" aria-label="Demo personal progress"></progress></section></div>
+    <div class="metrics"><section><p class="kicker">Group progress</p><p id="tripGroup" class="amount-mark"></p><div  aria-valuemax="5000" id="tripGroupBar" aria-label="Demo group progress" class="meter" role="progressbar" aria-valuemin="0"><span aria-hidden="true"></span></div></section>
+    <section><p class="kicker">Your progress</p><p id="tripPersonal" class="amount-mark"></p><div  aria-valuemax="500" id="tripPersonalBar" aria-label="Demo personal progress" class="meter" role="progressbar" aria-valuemin="0"><span aria-hidden="true"></span></div></section></div>
     <p id="tripNotice" class="notice-line" role="status"></p>
     <label>Amount to add <input id="tripAmount" type="number" min="1" max="2900" step="1" value="125"></label><button id="tripPay">Add demo credits</button>
   </article>

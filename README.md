@@ -44,14 +44,14 @@ Requires Node.js 22 or newer.
 npm ci
 npm test
 npm run build
-npx --yes serve web
+npx --yes serve -s web
 ```
 
 **Stellar Testnet only:** To create a new signed order, use the official Varial (formerly Freighter) browser wallet with a disposable, faucet-funded testnet account. Enter an order, items, a testnet supplier address, target and deadline. Approve in the wallet, then copy the order link. The app uses the wallet for signing. It never requests recovery phrases, supports mainnet or promises delivery by the supplier.
 
 ## Verify on Stellar Testnet
 
-The simulated demo does not submit transactions. These are separate live testnet receipts.
+The simulated demo does not submit transactions. These are separate live testnet receipts. The [two-person acceptance run](https://stellar.expert/explorer/testnet/tx/f9c20dbc1a6c257e521a049a1e93597725fce587476eb77cf8c6e2a13a70daa7) verified two uneven installments from one wallet and a [final contribution from a different wallet that triggered the payout](https://stellar.expert/explorer/testnet/tx/8d9e1cd8e79a5d39b10031c773de7458eb8fd01741fcf42b8d0f7688ab58ee23). It also checked that a declined signature sent nothing and repeated clicks did not duplicate payment.
 
 - [Signed classroom-supplies order creation](https://stellar.expert/explorer/testnet/tx/7f901eeaba578731192927c62c79c1f2819d9076dd44a69582231717f1ce6487)
 - [Signed contribution and supplier payout](https://stellar.expert/explorer/testnet/tx/8886ce8460d10173c18f9051025693414e8c0f25a7212e001a5d1c42e256466a)

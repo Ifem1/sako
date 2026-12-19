@@ -19,7 +19,23 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   const status = msg => { el('liveStatus').textContent = msg; };
   let wallet, shared, busy = false, refundQuote;
   el('exampleLive').href = orderUrl(SAMPLE);
-  let dashboardRun = 0, activeOrder;
+  let dashboardRun = 0, activeOrder, pendingDashboard, noticeFingerprint, personalIdentity;
+  function setMeter(id,value) {
+    const meter=el(id), limit=Number(meter.getAttribute('aria-valuemax')) || 100;
+    value=Math.max(0,Math.min(limit,value));
+    meter.setAttribute('aria-valuenow',String(value));
+    meter.firstElementChild.style.width=(value*100/limit)+'%';
+  }
+  function notifyMotion(next) {
+    if (noticeFingerprint !== undefined && noticeFingerprint !== next) {
+      const badge=el('noticeCount');
+      badge.classList.remove('has-update');
+      if (typeof host.requestAnimationFrame === 'function') {
+        host.requestAnimationFrame(()=>host.requestAnimationFrame(()=>badge.classList.add('has-update')));
+      }
+    }
+    noticeFingerprint=next;
+  }
   const label = () => wallet ? 'Connected · ' + wallet.publicKey().slice(0,6) + '…' + wallet.publicKey().slice(-4) : 'Connect testnet wallet';
   function make(tag,text) {
     const node = doc.createElement(tag);
@@ -52,7 +68,9 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   async function checkPersonal(orderLink, order) {
     const target = orderLink.manifest.share;
     const address = wallet?.publicKey();
-    el('personalProgress').hidden = true;
+    const previous = personalIdentity;
+    personalIdentity = address ? orderLink.id + ':' + address : undefined;
+    if (!personalIdentity || personalIdentity !== previous) el('personalProgress').hidden = true;
     el('personalSummary').textContent = address ? 'Checking Stellar Testnet…' : personalLine(null,target);
     if (!address) return;
     let value;
@@ -62,9 +80,9 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
       'No active contribution to reclaim for this wallet.' :
       personalLine(value,target);
     if (target && typeof value === 'bigint' && (order.paid || Number(order.deadline)*1000 > Date.now())) {
-      el('personalProgress').value = percentage(value,BigInt(target)*scale);
+      setMeter('personalProgress',percentage(value,BigInt(target)*scale));
       el('personalProgress').hidden = false;
-    }
+    } else { el('personalProgress').hidden=true; }
   }
 
   async function connect() {
@@ -88,12 +106,12 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     const expired = Date.now() / 1000 >= Number(order.deadline);
     el('summary').textContent = formatXlm(order.raised) + ' of ' + formatXlm(order.target) +
       ' test XLM · ' + (order.paid ? 'Paid to supplier' : expired ? 'Deadline missed' : 'Collecting');
-    el('groupProgress').value = percentage(order.raised,order.target);
+    setMeter('groupProgress',percentage(order.raised,order.target));
     el('saveOrder').textContent = orderBook(host).some(row=>row.id===orderLink.id) ? 'Saved to My Orders' : 'Save to My Orders';
-    el('deadline').textContent = timeLeft(order.deadline) + ' · Funding deadline: ' + new Date(Number(order.deadline)*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+    el('deadline').textContent = (order.paid ? '' : timeLeft(order.deadline) + ' · ') + 'Funding deadline: ' + new Date(Number(order.deadline)*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
     el('orderLedger').textContent = 'Order last updated on Stellar at ledger ' + new Intl.NumberFormat('en').format(order.updatedLedger) + '.';
     el('amountLabel').hidden = !!order.paid || expired;
-    el('pay').hidden = el('pay').disabled = !!order.paid || expired;
+    el('payActions').hidden = el('pay').hidden = el('pay').disabled = !!order.paid || expired;
     el('myRefund').hidden = order.paid || !expired;
     if (order.paid || !expired) clearRefundQuote();
     el('samplePayout').hidden = orderLink.id !== SAMPLE.id;
@@ -136,7 +154,8 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     el('live').hidden = dashboard || (!isCreate && !isOrder);
     el('dashboard').hidden = !dashboard;
     doc.title = (dashboard ? 'My Orders' : isOrder ? 'Group order' : isCreate ? 'Create order' : 'Group orders') + ' · Sako';
-    shared = activeOrder = undefined;
+    shared = activeOrder = personalIdentity = undefined;
+    el('shareFallback').hidden=true;
     if (dashboard) {
       el('demoWorkspace').hidden = hash !== '#demo';
       return renderDashboard();
@@ -203,6 +222,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
           (manifest.share && manifest.share > target)) throw new Error('Check the payment wallet, funding goal and agreed share.');
       if (!Number.isSafeInteger(deadline) || deadline < now+120 || deadline > now+90*86400 ||
           (!date && (!Number.isSafeInteger(minutes) || minutes < 2 || minutes > 1440))) throw new Error('Choose a deadline 2 minutes to 90 days away.');
+      await connect();
       status('Approve the testnet order in your wallet…');
       const result = await deployOrder(wallet,bytes(wasmHash),await digest(manifest),supplier,BigInt(target)*scale,deadline);
       shared = {id:Address.fromScVal(result.returnValue).toString(),manifest};
@@ -212,23 +232,26 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
       el('liveTitle').textContent = 'View a Stellar testnet order';
       el('connect').hidden = true;
       return confirmed(result,'Testnet order confirmed.');
-    });
+    },false);
   };
   el('pay').onclick = () => run(async () => {
     const amount = parseXlm(el('amount').value);
     const pending = shared;
     if (!pending || !activeOrder || amount <= 0n) throw new Error('Enter a positive amount in test XLM (up to seven decimals).');
+    status('Checking the amount still needed on Stellar Testnet…');
     const latest = await verified(pending);
     if (shared !== pending) throw Error('The open order changed. Review it before contributing.');
     if (latest.paid || Number(latest.deadline)*1000 <= Date.now()) throw Error('This order is no longer collecting.');
     if (amount > latest.target - latest.raised) throw Error('Enter no more than the amount the group still needs.');
+    await connect();
+    if (shared !== pending) throw Error('The open order changed. Review it before contributing.');
     status('Approve the testnet contribution in your wallet…');
     const result = await contribute(wallet,pending.id,amount);
     saveOrder(host,pending);
     if (shared !== pending) return 'Contribution confirmed for the previous order.';
     el('amount').value = '';
     return confirmed(result,'Testnet contribution confirmed.');
-  });
+  },false);
   function clearRefundQuote(message = 'Check the amount on your testnet wallet. Signing is only needed to claim it.') {
     refundQuote = undefined;
     el('refundAmount').textContent = message;
@@ -281,25 +304,41 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     if (!shared || !activeOrder) throw Error('Open a verified order first.');
     const url = new URL(orderUrl(shared),host.location.origin).href;
     try { await host.navigator.clipboard.writeText(url); }
-    catch { host.prompt('Copy this link to share the order:',url); return 'Order link ready to copy.'; }
+    catch {
+      el('shareFallback').hidden=false;
+      const field=el('plainShareUrl');
+      field.value=url; field.focus(); field.select();
+      return 'Clipboard unavailable. Copy the selected order link.';
+    }
+    el('shareFallback').hidden=true;
     return 'Order link copied. Paste it anywhere.';
   }, false);
   el('samplePayout').href = 'https://stellar.expert/explorer/testnet/tx/' + EXAMPLE_PAYOUT;
-  async function renderDashboard() {
-    const seq = ++dashboardRun;
+  function renderDashboard() {
     const address = wallet?.publicKey();
+    const rows = orderBook(host).filter(row=>{try {return expectedOrder(row);} catch {return false;}});
+    const demo = host.location.hash === '#demo';
+    const key = JSON.stringify([address,rows,demo]);
+    if (pendingDashboard?.key === key) return pendingDashboard.promise;
+    const promise = renderDashboardRows(address,rows,demo).finally(()=>{
+      if (pendingDashboard?.promise === promise) pendingDashboard=undefined;
+    });
+    pendingDashboard = {key,promise};
+    return promise;
+  }
+  async function renderDashboardRows(address,rows,demo) {
+    const seq = ++dashboardRun;
     const cards = el('savedOrders'), updates = el('noticeList');
     cards.replaceChildren();
     updates.replaceChildren();
-    const demo = host.location.hash === '#demo';
     if (demo) appendDemoNotice();
-    el('noticeCount').textContent = demo ? '1' : '0';
-    const rows = orderBook(host).filter(row=>{try {return expectedOrder(row);} catch {return false;}});
     el('dashStatus').textContent = rows.length ?
       'Checking saved orders on Stellar Testnet…' :
-      'No saved orders yet. Open an order link and save it here, or create one.';
+      'No saved orders yet. Open a shared link without a wallet, then save it here, or create an order.';
     if (rows.length === 0) {
       if (!demo) updates.append(make('li','No saved orders to check.'));
+      el('noticeCount').textContent=demo ? '1' : '0';
+      notifyMotion(updates.textContent);
       return;
     }
     // Small batches keep an older order list from flooding the public testnet RPC.
@@ -334,9 +373,10 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     }
     if (!count && !demo) updates.append(make('li','No verified order updates. Try refreshing.'));
     el('noticeCount').textContent=String(count+(demo ? 1 : 0));
+    notifyMotion(updates.textContent);
     el('dashStatus').textContent=address ?
       'Showing current testnet records for '+label().replace('Connected · ','')+'. Saved links stay in this browser.' :
-      'Connect your testnet wallet for personal progress. Saved links stay in this browser.';
+      'Connect your testnet wallet for personal progress. Updates are in-app only. Saved links stay in this browser.';
   }
   el('dashConnect').onclick = async () => {
     el('dashConnect').disabled=true;
@@ -345,7 +385,6 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     finally { el('dashConnect').disabled=false; }
   };
   el('dashRefresh').onclick=renderDashboard;
-  el('notices').addEventListener('toggle',()=>{ if (el('notices').open && !el('dashboard').hidden) renderDashboard(); });
   host.addEventListener('focus',()=>{if (!el('dashboard').hidden) renderDashboard();});
 
   let tripGroup=2100, tripPersonal=50;
@@ -360,11 +399,11 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   function renderTrip() {
     el('tripGroup').textContent=fmt(tripGroup)+' of 5,000 credits';
     el('tripPersonal').textContent=fmt(tripPersonal)+' of 500 credits';
-    el('tripGroupBar').value=tripGroup; el('tripPersonalBar').value=Math.min(500,tripPersonal);
+    setMeter('tripGroupBar',tripGroup); setMeter('tripPersonalBar',tripPersonal);
     el('tripAmount').max=String(5000-tripGroup);
     el('tripPay').disabled=tripGroup>=5000;
     el('tripNotice').textContent=demoNotice();
-    if (el('dashDemoNotice')) el('dashDemoNotice').textContent=demoNotice();
+    if (el('dashDemoNotice')) { el('dashDemoNotice').textContent=demoNotice(); notifyMotion(el('noticeList').textContent); }
   }
   el('dashDemo').onclick=()=>{
     if (host.location.hash !== '#demo') host.location.hash = '#demo';

@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
-import {Networks} from '@stellar/stellar-sdk';
+import {Networks, StrKey} from '@stellar/stellar-sdk';
 import {mount} from '../live.mjs';
 import {SAMPLE} from '../order-read.mjs';
 import {orderUrl, parseXlm, saveOrder, reminder} from '../workspace.mjs';
@@ -88,4 +88,37 @@ test('failure does not invent a balance and expired deposits give a refund updat
 test('fractional amounts stay exact and invalid or excess decimals fail closed',()=>{
   assert.equal(parseXlm('125.0000001'),1_250_000_001n);
   for(const input of ['1e3','-1','0.00000001','1000000.000001','']) assert.equal(parseXlm(input),0n);
+});
+
+test('40 saved orders and 90 duplicate refreshes use a single bounded read batch',async()=>{
+  const {w,el}=room('/orders');
+  let active=0,peak=0,calls=0;
+  try {
+    for(let i=0;i<40;i++){
+      const key=Buffer.alloc(32);
+      key.writeUInt32BE(i,28);
+      saveOrder(w,{id:StrKey.encodeContract(key),manifest:shared.manifest});
+    }
+    const initial=mount(w.document,w,provider,async()=>{
+      ++calls; ++active; peak=Math.max(active,peak);
+      try{await new Promise(resolve=>setTimeout(resolve,5)); return live;} finally{active--;}
+    });
+    const queued=Array.from({length:90},()=>el('dashRefresh').onclick());
+    await Promise.all([initial,...queued]);
+    assert.equal(peak,4);
+    assert.equal(calls,40);
+    assert.equal(el('savedOrders').children.length,40);
+    assert.equal(el('noticeCount').textContent,'40');
+  } finally {w.close();}
+});
+test('copy has a visible fallback when clipboard access is denied',async()=>{
+  const {w,el}=room(orderUrl(shared));
+  try{
+    Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied')}}});
+    await mount(w.document,w,provider,async()=>live);
+    await el('copy').onclick();
+    assert.equal(el('shareFallback').hidden,false);
+    assert.equal(el('plainShareUrl').value,'https://sako.test'+orderUrl(shared));
+    assert.equal(el('plainShareUrl').selectionEnd,el('plainShareUrl').value.length);
+  } finally {w.close();}
 });
