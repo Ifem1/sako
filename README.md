@@ -13,6 +13,12 @@ A parent group collecting for classroom supplies doesn't just need to know who p
 3. Click **Try a missed deadline**, then **Claim your 20 credits** to see the other outcome. This is an alternative scenario, not a refund of an already paid order.
 4. Open the [signed payout](https://stellar.expert/explorer/testnet/tx/8886ce8460d10173c18f9051025693414e8c0f25a7212e001a5d1c42e256466a) and [refund receipt](https://stellar.expert/explorer/testnet/tx/fa5bd5ea42e3d725909ba049b82cdbf5a0b0d7a676fdac7b76ccc0301add9360). The walkthrough uses simulated credits; these receipts are separate, real testnet transactions.
 
+## Open a real order without a wallet
+
+Click **View a real Stellar order** on the [public site](https://sako-group-orders.vercel.app/). The Classroom supplies example displays the actual paid order, items, fixed supplier wallet, target, and deadline from Stellar Testnet, plus a link to its payout receipt. This is separate from the December provisions simulation.
+
+Any Sako order link can be read without connecting a wallet. The app reads the contract instance over Stellar RPC, verifies that it uses the deployed Sako code, and compares the shared item list to the commitment on-chain. A wallet is still required to create an order, contribute, or claim a refund. The displayed supplier wallet is the recorded destination, not identity verification.
+
 ## Why Stellar?
 
 A spreadsheet can track contributions; it cannot enforce release or repayment. Sako uses a Soroban contract to hold test funds and enforce the agreed supplier, funding target, and deadline. It pays the supplier within the final contribution transaction. If the order expires underfunded, the original contributors can claim their own shares without asking the organizer. This verifies payment rules, not whether physical goods were delivered. Sako is a testnet prototype, not a real-money service.

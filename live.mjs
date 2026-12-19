@@ -1,8 +1,9 @@
-import {Address, Contract, TransactionBuilder, scValToNative, StrKey} from '@stellar/stellar-sdk';
+import {Address, StrKey} from '@stellar/stellar-sdk';
 import freighter from '@stellar/freighter-api';
-import {deployOrder, contribute, refund, network, server} from './network.mjs';
+import {deployOrder, contribute, refund} from './network.mjs';
 import {connectTestnetWallet} from './wallet.mjs';
 import {wasmHash} from './contract-hash.mjs';
+import {EXAMPLE_PAYOUT, SAMPLE, orderFragment, readOrder} from './order-read.mjs';
 
 const scale = 10_000_000n;
 const bytes = hex => Uint8Array.from(hex.match(/../g), hexByte => parseInt(hexByte,16));
@@ -13,36 +14,49 @@ function validManifest(m) {
     m.items.join('\n').length <= 500;
 }
 
-export function mount(doc, host, provider = freighter) {
+export function mount(doc, host, provider = freighter, lookup = readOrder) {
   const el = id => doc.getElementById(id);
   const status = msg => { el('liveStatus').textContent = msg; };
   let wallet, shared, busy = false;
+  el('exampleLive').href = orderFragment(SAMPLE);
   async function connect() {
     status('Checking for a Stellar testnet wallet…');
     wallet = await connectTestnetWallet(provider);
     const key = wallet.publicKey();
     el('connect').textContent = 'Connected · ' + key.slice(0,6) + '…' + key.slice(-4);
   }
-  async function refresh() {
-    const account = await server.getAccount(wallet.publicKey());
-    const read = new TransactionBuilder(account,{fee:'100',networkPassphrase:network}).addOperation(new Contract(shared.id).call('order')).setTimeout(30).build();
-    const sim = await server.simulateTransaction(read);
-    if (!sim.result) throw new Error('This order could not be read from Stellar Testnet.');
-    const order = scValToNative(sim.result.retval);
-    const expected = await digest(shared.manifest);
+  async function refresh(orderLink = shared) {
+    let order;
+    try { order = await lookup(orderLink.id); }
+    catch (error) {
+      if (error.message === 'This link does not point to a Sako order.' || error.message === 'This order does not use test XLM.') throw error;
+      throw new Error('Could not verify this order on Stellar Testnet. It may be unavailable or archived.');
+    }
+    const expected = await digest(orderLink.manifest);
+    if (shared !== orderLink) return false;
     if (!order.manifest || order.manifest.length !== expected.length || !expected.every((value,index)=>order.manifest[index] === value)) {
       throw new Error('The items in this link do not match the order on Stellar. Do not contribute from this link.');
     }
     el('active').hidden = false;
     el('create').hidden = true;
-    el('orderName').textContent = shared.manifest.title;
-    el('liveItems').textContent = shared.manifest.items.join(' · ');
-    el('dest').textContent = 'Fixed supplier · ' + order.supplier;
+    el('orderName').textContent = orderLink.manifest.title;
+    el('liveItems').replaceChildren(...orderLink.manifest.items.map(item => {
+      const li = doc.createElement('li');
+      li.textContent = item;
+      return li;
+    }));
+    el('dest').textContent = 'Fixed supplier wallet: ' + order.supplier;
     const expired = Date.now() / 1000 >= Number(order.deadline);
-    el('summary').textContent = (Number(order.raised)/1e7) + ' of ' + (Number(order.target)/1e7) +
-      ' test XLM · ' + (order.paid ? 'Paid to supplier' : expired ? 'Deadline missed' : 'Closes ' + new Date(Number(order.deadline)*1000).toLocaleString());
-    el('pay').disabled = !!order.paid || expired;
-    el('claim').disabled = !!order.paid || !expired;
+    const fmt = value => new Intl.NumberFormat('en',{maximumFractionDigits:7}).format(Number(value)/1e7);
+    el('summary').textContent = fmt(order.raised) + ' of ' + fmt(order.target) +
+      ' test XLM · ' + (order.paid ? 'Paid to supplier' : expired ? 'Deadline missed' : 'Collecting');
+    el('deadline').textContent = 'Funding deadline: ' + new Date(Number(order.deadline)*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+    el('orderLedger').textContent = 'Order last updated on Stellar at ledger ' + new Intl.NumberFormat('en').format(order.updatedLedger) + '.';
+    el('amountLabel').hidden = !!order.paid || expired;
+    el('pay').hidden = el('pay').disabled = !!order.paid || expired;
+    el('claim').hidden = el('claim').disabled = !!order.paid || !expired;
+    el('samplePayout').hidden = orderLink.id !== SAMPLE.id;
+    return true;
   }
   function receipt(result) {
     el('receipt').href = 'https://stellar.expert/explorer/testnet/tx/' + result.txHash;
@@ -69,21 +83,41 @@ export function mount(doc, host, provider = freighter) {
       el('connect').disabled = false;
     }
   }
-  if (host.location.hash.startsWith('#order=')) {
+  async function loadOrder() {
+    shared = undefined;
+    el('active').hidden = el('receipt').hidden = el('retryOrder').hidden = true;
+    el('create').hidden = false;
+    el('connect').hidden = false;
+    el('liveTitle').textContent = 'Start a shared order';
+    status('');
+    if (!host.location.hash.startsWith('#order=')) return;
+    el('create').hidden = el('connect').hidden = true;
+    el('liveTitle').textContent = 'View a Stellar testnet order';
+    el('live').scrollIntoView?.({block:'start'});
     try {
-      const parsed = JSON.parse(decodeURIComponent(host.location.hash.slice(7)));
+      const hash = host.location.hash;
+      if (hash.length > 4500) throw new Error('Invalid order link.');
+      const parsed = JSON.parse(decodeURIComponent(hash.slice(7)));
       if (!StrKey.isValidContract(parsed.id) || !validManifest(parsed.manifest)) throw new Error('Invalid order link.');
       shared = {id:parsed.id,manifest:parsed.manifest};
-      el('create').hidden = true;
-      status('Connect your testnet wallet to open this group order.');
     } catch {
       status('Invalid order link. You can still try the demo.');
+      return;
+    }
+    const orderLink = shared;
+    status('Checking this order on Stellar Testnet…');
+    try {
+      if (await refresh(orderLink)) status('Verified on Stellar Testnet. No wallet is needed to view this order.');
+    } catch (error) {
+      if (shared !== orderLink) return;
+      el('retryOrder').hidden = error.message.startsWith('The items in this link') || error.message.startsWith('This link does not') || error.message.startsWith('This order does not');
+      status(error.message);
     }
   }
-  el('connect').onclick = () => run(async () => {
-    if (shared) await refresh();
-    return 'Stellar testnet wallet connected.';
-  });
+  host.addEventListener('hashchange', loadOrder);
+  el('retryOrder').onclick = loadOrder;
+  const initial = loadOrder();
+  el('connect').onclick = () => run(async () => 'Stellar testnet wallet connected.');
 
   el('create').onsubmit = event => {
     event.preventDefault();
@@ -100,7 +134,9 @@ export function mount(doc, host, provider = freighter) {
       const deadline = Math.floor(Date.now()/1000) + minutes*60;
       const result = await deployOrder(wallet,bytes(wasmHash),await digest(manifest),supplier,BigInt(target)*scale,deadline);
       shared = {id:Address.fromScVal(result.returnValue).toString(),manifest};
-      host.location.hash = 'order=' + encodeURIComponent(JSON.stringify(shared));
+      host.history.pushState(null,'',orderFragment(shared));
+      el('liveTitle').textContent = 'View a Stellar testnet order';
+      el('connect').hidden = true;
       return confirmed(result,'Testnet order confirmed.');
     });
   };
@@ -119,6 +155,8 @@ export function mount(doc, host, provider = freighter) {
     await host.navigator.clipboard.writeText(host.location.href);
     return 'Order link copied.';
   }, false);
+  el('samplePayout').href = 'https://stellar.expert/explorer/testnet/tx/' + EXAMPLE_PAYOUT;
+  return initial;
 }
 
 if (typeof window !== 'undefined') mount(document,window);
