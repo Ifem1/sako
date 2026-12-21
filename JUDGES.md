@@ -1,0 +1,10 @@
+# Judge walkthrough (under three minutes)
+
+This release candidate keeps the original Sako workflow and adds protected payment for purchases where the group should not pay just because everyone chipped in. It addresses the case where a group wants to fund a booking or shared order before paying the merchant.
+
+1. **Try without a wallet.** In the original trip dashboard, add one simulated installment and watch both totals change. This simulation does not submit any Stellar transaction.
+2. **Inspect a real protected order.** Use the signed Testnet links once this candidate has published its receipts. The group funded the order through installments. The final installment left the funds held. The supplier then declared fulfillment and the buyers' eligible approvals released the agreed amount.
+3. **Compare a timeout.** Inspect the separate fully funded order with no valid release before its cutoff. Check the contributor refund receipts. A timeout is not a refund of an order already paid to the supplier.
+4. **Run the evidence verifier.** It checks the receipt envelopes, contract code identity, caller, exact manifest and token transfer events via public Testnet RPC, without a wallet or keys. A live RPC may prune history or the Testnet may reset.
+
+To run a fresh order, use a disposable Stellar Testnet browser wallet and the official faucet. The organizer, supplier and buyers are different roles. The same supplier account cannot directly approve its own payout. Use small test XLM amounts; do not send real money. Statements about real delivery are outside what Sako verifies.

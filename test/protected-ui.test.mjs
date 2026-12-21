@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import {JSDOM} from 'jsdom';
+import {Keypair, Networks, StrKey} from '@stellar/stellar-sdk';
+import {mountProtected} from '../protected-ui.mjs';
+import {MAX_FRAGMENT,hashManifest,parseProtectedFragment,protectedFragment,validateDraft,token} from '../protected-network.mjs';
+
+const HTML=readFileSync(new URL('../web/protected.html',import.meta.url),'utf8');
+const owner=Keypair.fromRawEd25519Seed(Buffer.alloc(32,42)).publicKey();
+const supplier=Keypair.fromRawEd25519Seed(Buffer.alloc(32,43)).publicKey();
+const buyer=Keypair.fromRawEd25519Seed(Buffer.alloc(32,44)).publicKey();
+const id=StrKey.encodeContract(Buffer.alloc(32,45));
+const manifest={version:2,title:'December trip',items:['Rooms × 2','Pickup'],share:'2.5'};
+const link={id,manifest}, hash=protectedFragment(link), target=50_000_000n;
+function base(status='AwaitingAcceptance') {
+ return {status,organizer:owner,supplier,token,target,funded:status==='AwaitingAcceptance'?0n:25_000_000n,
+  approval_weight:0n,refunded:0n,funding_deadline:19_000_000_000n,fulfillment_deadline:19_000_100_000n};
+}
+const provider=address=>({isConnected:async()=>({isConnected:true}),getNetworkDetails:async()=>({networkPassphrase:Networks.TESTNET}),requestAccess:async()=>({address})});
+async function fixture(t,path='/protected'+hash,options={}) {
+ const dom=new JSDOM(HTML,{url:'https://preview.example'+path});
+ t.after(()=>dom.window.close());
+ const {window:w}=dom;
+ const lookup=options.lookup??(async()=>base());
+ await mountProtected(w.document,w,{configured:true,lookup,...options});
+ const e=name=>w.document.getElementById(name);
+ return {w,e,click:name=>e(name).onclick(),submit:name=>e(name).onsubmit({preventDefault(){},currentTarget:e(name)}),text:name=>e(name).textContent};
+}
+
+test('V2 manifest is versioned, stable and bound to each displayed item',async()=>{
+ assert.deepEqual(parseProtectedFragment(hash),link);
+ assert.deepEqual(await hashManifest(manifest),await hashManifest({items:manifest.items,share:'2.5',title:manifest.title,version:2}));
+ assert.notDeepEqual(await hashManifest(manifest),await hashManifest({...manifest,items:['Rooms × 3']}));
+ assert.throws(()=>parseProtectedFragment('#order=oops'));
+ assert.throws(()=>parseProtectedFragment('#order='+'a'.repeat(MAX_FRAGMENT)));
+});
+test('draft validates long encoded links, exact decimal terms and short deadlines',()=>{
+ const data={title:'Group trip',items:'2 rooms\n1 ride',supplier,target:'4.009',share:'1.2',fundingMinutes:'3',fulfillmentMinutes:'1'};
+ const draft=validateDraft(new Map(Object.entries(data)),{now:100});
+ assert.equal(draft.target,40_090_000n);
+ assert.equal(draft.fundingDeadline,280);
+ assert.equal(draft.fulfillmentDeadline,340);
+ assert.throws(()=>validateDraft(new Map(Object.entries({...data,share:'7'}))),/cannot exceed/);
+ const unicode=validateDraft(new Map(Object.entries({...data,title:'旅'.repeat(80),items:'物'.repeat(500)})));
+ assert.deepEqual(parseProtectedFragment(protectedFragment({id,manifest:unicode.manifest})).manifest,unicode.manifest);
+});
+test('guest can inspect real-state UI without connecting a wallet',async t=>{
+ const {e,text}=await fixture(t);
+ assert.equal(e('viewProtected').hidden,false);
+ assert.match(text('v2Stage'),/Awaiting supplier/);
+ assert.match(text('viewTerms'),/Rooms × 2/);
+ assert.equal(e('contributeProtected').hidden,true);
+ assert.equal(e('supplierAccept').hidden,true);
+});
+test('missing code hash is fail-closed without making a lookup',async t=>{
+ let reads=0;
+ const {e}=await fixture(t,'/protected'+hash,{configured:false,lookup:async()=>{reads++;return base();}});
+ assert.equal(reads,0);
+ assert.equal(e('protectedConfig').hidden,false);
+ assert.equal(e('viewProtected').hidden,true);
+});
+test('only connected supplier sees accept; buyer sees contribution after transition',async t=>{
+ let status='AwaitingAcceptance';
+ let acceptCalled;
+ const s=await fixture(t,'/supplier'+hash,{lookup:async()=>base(status),provider:provider(supplier),participation:async()=>({paid:0n,approved:false}),
+   submit:async(_signer,current,action,payload,options)=>{
+     acceptCalled={current,action,payload};
+     await options.onPending('1'.repeat(64),Math.floor(Date.now()/1000)+30);
+     status='Collecting';return {status:'SUCCESS'};
+   }});
+ await s.click('protectedConnect');
+ assert.equal(s.e('supplierAccept').hidden,false);
+ assert.equal(s.e('contributeProtected').hidden,true);
+ await s.click('supplierAccept');
+ assert.deepEqual(acceptCalled,{current:link,action:'accept',payload:undefined});
+ assert.equal(s.e('protectedPending').hidden,true);
+ assert.match(s.text('v2Stage'),/Collecting/);
+ assert.match(s.e('protectedReceipt').href,/\/testnet\/tx\/1{64}$/);
+ const b=await fixture(t,'/protected'+hash,{lookup:async()=>base(status),provider:provider(buyer),participation:async()=>({paid:5_000_000n,approved:false})});
+ await b.click('protectedConnect');
+ assert.equal(b.e('supplierAccept').hidden,true);
+ assert.equal(b.e('contributeProtected').hidden,false);
+ assert.match(b.text('protectedPersonal'),/0.5 \/ 2.5 test XLM · 2 left/);
+});
+test('fully-funded order is still held; approval requires a deliberate check and contributor identity',async t=>{
+ let stage='Funded',sent=0;
+ const {e,click,text}=await fixture(t,'/protected'+hash,{provider:provider(buyer),
+   lookup:async()=>({...base(stage),funded:target,...(stage==='Fulfilled'?{fulfillment_hash:Uint8Array.from({length:32},()=>1)}:{})}),
+   participation:async()=>({paid:30_000_000n,approved:stage==='Settled'}),
+   submit:async(_signer,_current,action,_payload,options)=>{
+     assert.equal(action,'approve');sent++;await options.onPending('2'.repeat(64),Math.floor(Date.now()/1000)+30);stage='Settled';return {status:'SUCCESS'};
+   }});
+ await click('protectedConnect');
+ assert.match(text('protectedPhase'),/still held/);
+ assert.equal(e('approvalProtected').hidden,true);
+ stage='Fulfilled';await click('refreshProtected');
+ assert.equal(e('approvalProtected').hidden,false);
+ await click('approveProtected');assert.equal(sent,0);
+ e('approvalAck').checked=true;e('approvalAck').onchange();
+ await click('approveProtected');assert.equal(sent,1);
+ assert.match(text('v2Stage'),/Paid to supplier/);
+});
+test('unknown archived contribution disables claims and has no misleading amount',async t=>{
+ let unknown=true;
+ const {w,e,click,text}=await fixture(t,'/protected'+hash,{provider:provider(buyer),lookup:async()=>base('Refundable'),
+  participation:async()=>{if(unknown)throw Error('archive');return {paid:12_345_678n,approved:false};},
+  submit:async(_wallet,_link,action,value,options)=>{
+    assert.equal(action,'refund');assert.equal(value,12_345_678n);
+    await options.onPending('3'.repeat(64),Math.floor(Date.now()/1000)+30);throw Error('Submission outcome unknown.');
+  }});
+ await click('protectedConnect');
+ assert.equal(e('refundProtected').hidden,true);
+ assert.match(text('protectedPersonal'),/couldn’t be verified/);
+ unknown=false;await click('refreshProtected');
+ assert.match(text('protectedRefundAmount'),/1.2345678 test XLM/);
+ await click('claimProtected');
+ assert.equal(e('protectedPending').hidden,false);
+ assert.equal(e('refundProtected').hidden,true);
+ assert.equal(JSON.parse(w.localStorage.getItem('sako.testnet.protected.pending')).hash,'3'.repeat(64));
+});

@@ -1,0 +1,26 @@
+.protected-workspace .page-head {align-items:flex-start; gap:1.25rem}
+.protected-workspace .page-head>button {flex-shrink:0}
+.protected-intro {font:400 clamp(1rem,2.1vw,1.23rem)/1.5 system-ui; max-width:37rem}
+.protected-workspace .warning {border-left:3px solid #9b554b;padding:.55rem .8rem;background:#f5e3df;color:#5e2938}
+.protected-workspace .notice-line:empty {display:none}
+.protected-form,.protected-find {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1.2rem}
+.protected-find {grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.protected-workspace [hidden] {display:none!important}
+.protected-form>button {justify-self:start}
+.protected-terms {display:grid;grid-template-columns:minmax(7rem,1fr) minmax(0,3fr);gap:.5rem 1rem}
+.protected-terms dd {margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.protected-terms dt {font-weight:650}
+.protected-workspace #protectedTitle {overflow-wrap:break-word}
+.protected-workspace .protected-inline {display:flex;flex-wrap:wrap;align-items:center;gap:.8rem}
+.protected-workspace #inspectProtected,.protected-workspace #pendingExplorer {margin-left:.8rem}
+.protected-workspace .approval-label {display:flex;align-items:flex-start;gap:.65rem;font-weight:550;max-width:41rem}
+.protected-workspace .approval-label>input {width:1.1rem;height:1.1rem;margin:.15rem 0;flex-shrink:0;accent-color:#884764}
+.protected-workspace #protectedSaved p {margin:.55rem 0}
+.protected-workspace #protectedReceiptLine {margin:.65rem 0}
+.protected-workspace #protectedProof {font-size:.85rem;overflow-wrap:anywhere}
+@media(max-width:670px){
+ .protected-workspace .page-head {flex-direction:column}
+ .protected-form,.protected-find {grid-template-columns:minmax(0,1fr)}
+ .protected-workspace .order-head {gap:.8rem}
+ .protected-workspace .protected-terms {gap:.5rem;grid-template-columns:minmax(5rem,1fr) minmax(0,2fr)}
+}

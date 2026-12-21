@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Protected orders · Sako</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/protected.css">
+</head>
+<body>
+<header><a class="logo" href="/" aria-label="Sako home">Sako<span class="footer-mark" aria-hidden="true"> ✦</span></a><nav aria-label="Main navigation"><a href="/orders">My Orders</a><a href="/protected">Protected</a><a href="/supplier">Supplier</a></nav></header>
+<main class="workspace protected-workspace">
+  <a class="backlink" href="/orders">← My Orders</a>
+  <div class="page-head"><div><p class="kicker">Protected settlement · Stellar Testnet</p><h1 id="protectedTitle">Create a protected order</h1></div><button type="button" id="protectedConnect" class="secondary">Connect testnet wallet</button></div>
+  <p class="protected-intro" id="protectedIntro">Agree on the order first. Fund it together. Pay only after contributors approve fulfillment.</p>
+  <p id="protectedConfig" class="warning hint" hidden>This version has no verified Stellar Testnet contract configured. Live protected orders are unavailable in this build.</p>
+  <div id="protectedStatus" role="status" class="notice-line"></div>
+  <section id="protectedPending" class="terms" hidden aria-label="Pending transaction">
+    <p><strong>Transaction needs checking</strong><br><span id="pendingInfo"></span></p>
+    <button id="checkProtectedPending" type="button" class="secondary">Check transaction</button>
+    <a id="pendingExplorer" target="_blank" rel="noopener noreferrer">View transaction ↗</a>
+  </section>
+  <p id="protectedReceiptLine" class="terms" hidden><a id="protectedReceipt" target="_blank" rel="noopener noreferrer">View last confirmed transaction ↗</a></p>
+  <form id="openProtected" class="terms protected-find" hidden>
+    <label>Open a shared protected order<input name="link" type="url" spellcheck="false" required placeholder="Paste the order link"></label>
+    <button class="secondary" type="submit">Open order</button>
+  </form>
+  <form id="createProtected" class="protected-form" hidden>
+    <p class="form-wide hint">Use test XLM only. Have your supplier’s public Stellar wallet ready. <a href="/create">Use immediate settlement instead</a>.</p>
+    <label class="form-wide">Order name<input name="title" maxlength="80" required placeholder="e.g. December group trip"></label>
+    <label class="form-wide">Items and quantities<textarea name="items" maxlength="500" rows="3" required placeholder="3 rooms for two nights&#10;1 airport transfer"></textarea></label>
+    <label class="form-wide">Supplier’s public testnet wallet<input name="supplier" pattern="G[A-Z2-7]{55}" required spellcheck="false" placeholder="G…"></label>
+    <label>Group target in test XLM<input name="target" inputmode="decimal" required placeholder="e.g. 50"></label>
+    <label>Suggested share <span class="hint">(optional)</span><input name="share" inputmode="decimal" placeholder="e.g. 12.5"></label>
+    <label>Time to fund · minutes<input name="fundingMinutes" type="number" min="2" max="1440" step="1" value="60" required></label>
+    <label>Extra time to verify delivery · minutes<input name="fulfillmentMinutes" type="number" min="1" max="1440" step="1" value="60" required></label>
+    <p class="form-wide hint">Both deadlines are fixed at review. If funding falls short, or contributors holding more than half the goal don’t approve before the last deadline, members can claim their own contributions.</p>
+    <button type="submit">Review order</button>
+  </form>
+  <section id="reviewProtected" hidden class="terms" aria-labelledby="reviewTitle">
+    <h2 id="reviewTitle">Review immutable order terms</h2><dl id="reviewTerms" class="protected-terms"></dl>
+    <p class="hint">You’re registering these terms, not paying. The named supplier needs to accept before anyone can contribute.</p>
+    <button id="signCreateProtected" type="button">Sign and create</button>
+    <button id="editProtected" class="secondary" type="button">Edit terms</button>
+  </section>
+  <section id="viewProtected" hidden class="trial" aria-labelledby="protectedOrderName">
+    <div class="order-head"><div><p class="kicker" id="v2Stage"></p><h2 id="protectedOrderName"></h2></div>
+      <div class="protected-inline"><button id="saveProtected" class="link" type="button">Save in this browser</button><button id="shareProtected" type="button" class="secondary">Copy order link</button></div>
+    </div>
+    <label id="protectedCopyFallback" hidden>Copy the order link<input id="protectedShareText" readonly></label>
+    <div class="metrics">
+      <section><p class="kicker">Group funding</p><p class="amount-mark" id="protectedFunding"></p><progress id="protectedMeter" max="100" value="0" aria-label="Group funding" ></progress><p id="protectedRaisedLine" class="hint"></p></section>
+      <section><p class="kicker">Payout approval</p><p class="amount-mark" id="protectedApproval"></p><p class="hint">More than half the funding target must approve. Votes are weighted by contributions, not by number of wallets.</p></section>
+    </div>
+    <p class="notice-line" id="protectedPhase"></p>
+    <details open class="terms"><summary>Agreed order terms</summary><dl id="viewTerms" class="protected-terms"></dl><p id="protectedProof"></p><p id="protectedFreshness" class="hint"></p></details>
+    <button class="link" id="refreshProtected" type="button">Refresh Stellar data</button><a class="link" id="inspectProtected" target="_blank" rel="noopener noreferrer">Inspect contract ↗</a>
+    <form id="verifyFulfillment" class="terms" hidden>
+      <label>Check a supplier reference <span class="hint">(optional, not a delivery guarantee)</span><input name="reference" maxlength="500" required autocomplete="off" placeholder="Reference your supplier shared privately"></label>
+      <button class="secondary" type="submit">Compare with Stellar</button>
+      <p id="verifiedReference" role="status"></p>
+    </form>
+    <section class="terms" aria-label="Your protected order actions">
+      <h3>Your actions</h3><p id="protectedPersonal"></p>
+      <button id="supplierAccept" hidden type="button">Accept these exact terms</button>
+      <form id="supplierFulfill" hidden>
+        <label>Fulfillment reference (kept off-chain)<input name="reference" maxlength="500" required autocomplete="off" placeholder="e.g. booking code shared with the group"></label>
+        <p class="hint">Share the reference with members privately. Only its digital fingerprint is recorded on Stellar. Don’t use private personal information.</p>
+        <button type="submit">Declare fulfillment</button>
+      </form>
+      <form id="contributeProtected" hidden>
+        <label>Contribution in test XLM<input name="amount" inputmode="decimal" required placeholder="e.g. 10.5"></label><button type="submit">Contribute</button>
+      </form>
+      <div id="approvalProtected" hidden>
+        <label class="approval-label"><input id="approvalAck" type="checkbox"> I checked fulfillment. I understand this approval can release funds to the named supplier.</label>
+        <button id="approveProtected" type="button" disabled>Approve and authorize payout</button>
+      </div>
+      <div id="refundProtected" hidden><p id="protectedRefundAmount"></p><button id="claimProtected" type="button">Claim my refund</button></div>
+    </section>
+  </section>
+  <section class="terms" id="protectedSavedSection" aria-labelledby="savedTitle">
+    <h2 id="savedTitle">Saved protected orders</h2><p class="hint" id="savedHint">Links saved on this device. Connect a wallet to see your actions in an order.</p>
+    <div id="protectedSaved" class="saved-grid"></div>
+  </section>
+  <aside class="terms"><h2>What’s protected</h2><p>Funds stay in the contract after full funding. The supplier declares fulfillment and contributors holding more than half the goal approve the payout. Sako does not verify physical delivery or supplier identity. If either deadline closes without its requirement being met, individual refunds are available.</p><p class="hint">This is a public Testnet prototype. Balances and orders may become unavailable due to archival or a network reset. No mainnet, real money, or dispute service.</p></aside>
+</main>
+<footer>Sako <span class="footer-mark" aria-hidden="true">✦</span> &nbsp; Group orders</footer>
+<script type="module" src="/protected.js"></script></body>
+</html>

@@ -1,0 +1,216 @@
+import {Account, Address, Asset, Contract, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr} from '@stellar/stellar-sdk';
+import {network, server, pause} from './network.mjs';
+import {protectedWasmHash} from './protected-code.mjs';
+import {UNIT, parseXlm} from './workspace.mjs';
+
+export const token = Asset.native().contractId(network);
+export const MAX_FRAGMENT = 6000;
+const statuses = new Set(['AwaitingAcceptance','Collecting','Funded','Fulfilled','Settled','Refundable']);
+const hex = value => Array.from(value, byte => byte.toString(16).padStart(2,'0')).join('');
+const fromHex = value => Uint8Array.from(value.match(/.{2}/g), byte => parseInt(byte,16));
+const isWallet = value => typeof value === 'string' && StrKey.isValidEd25519PublicKey(value);
+const isContract = value => typeof value === 'string' && StrKey.isValidContract(value);
+const validAmount = value => typeof value === 'string' && /^\d{1,7}(?:\.\d{1,7})?$/.test(value) && parseXlm(value)>0n;
+const digest = async bytes => new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes)));
+
+export function validateManifest(m) {
+  if (!m || typeof m !== 'object' || m.version!==2 || typeof m.title!=='string' ||
+      !m.title.trim() || m.title.length>80 || !Array.isArray(m.items) || m.items.length<1 ||
+      m.items.some(item=>typeof item!=='string' || !item.trim()) ||
+      m.items.join('\n').length>500 ||
+      (m.share!==null && !validAmount(m.share))) throw Error('The shared order details are incomplete.');
+  return {version:2,title:m.title,items:m.items.slice(),share:m.share};
+}
+export const hashManifest = m => {
+  const {version,title,items,share}=validateManifest(m);
+  return digest(JSON.stringify([version,title,items,share]));
+};
+export function hashProgressNote(note) {
+  if (typeof note!=='string' || !note.trim() || note.trim().length>500) throw Error('Enter a fulfillment reference, no more than 500 characters.');
+  return digest(note.trim());
+}
+export const protectedFragment = ({id,manifest}) => '#order='+encodeURIComponent(JSON.stringify({id,manifest:validateManifest(manifest)}));
+export function parseProtectedFragment(fragment) {
+  if (!fragment.startsWith('#order=') || fragment.length>MAX_FRAGMENT) throw Error('This protected order link is invalid.');
+  let share;
+  try { share=JSON.parse(decodeURIComponent(fragment.slice(7))); } catch { throw Error('This protected order link is invalid.'); }
+  if (!isContract(share?.id)) throw Error('This protected order link is invalid.');
+  return {id:share.id,manifest:validateManifest(share.manifest)};
+}
+export function validateDraft(form, {now=Math.floor(Date.now()/1000), previewId} = {}) {
+  const title=String(form.get('title')??'').trim();
+  const items=String(form.get('items')??'').split('\n').map(s=>s.trim()).filter(Boolean);
+  const supplier=String(form.get('supplier')??'').trim();
+  const target=parseXlm(form.get('target'));
+  const shareText=String(form.get('share')??'').trim();
+  const manifest=validateManifest({version:2,title,items,share:shareText||null});
+  const fundingMinutes=Number(form.get('fundingMinutes'));
+  const fulfillmentMinutes=Number(form.get('fulfillmentMinutes'));
+  if (!isWallet(supplier)) throw Error('Enter a valid public Stellar wallet address for the supplier.');
+  if (target<=0n || target>1_000_000n*UNIT) throw Error('Enter a positive group target, up to 1,000,000 test XLM and seven decimal places.');
+  if (shareText && parseXlm(shareText)>target) throw Error('The suggested share cannot exceed the group target.');
+  if (!Number.isSafeInteger(fundingMinutes) || fundingMinutes<2 || fundingMinutes>1440 ||
+      !Number.isSafeInteger(fulfillmentMinutes) || fulfillmentMinutes<1 || fulfillmentMinutes>1440)
+    throw Error('Choose a funding window of 2–1,440 minutes and another 1–1,440 minutes for fulfillment approval.');
+  if (protectedFragment({id:previewId??token,manifest}).length>MAX_FRAGMENT) throw Error('Shorten your order name or item list to make a shareable link.');
+  const fundraising=now+fundingMinutes*60;
+  return {manifest,supplier,target,fundingDeadline:fundraising,fulfillmentDeadline:fundraising+fulfillmentMinutes*60};
+}
+
+export const createAddress = value => new Address(value).toScVal();
+export const bytesVal = value => nativeToScVal(value,{type:'bytes'});
+const num = (value,type) => nativeToScVal(BigInt(value),{type});
+const by = (contractId, method, ...args) => new Contract(contractId).call(method,...args);
+const tryHash = typeof protectedWasmHash === 'string' && /^[a-f0-9]{64}$/.test(protectedWasmHash);
+export const protectedAvailable = tryHash;
+function trusted(hash, id) {
+  if (!/^[a-f0-9]{64}$/.test(hash??'')) throw Error('Protected settlement has no verified Testnet deployment configured.');
+  if (id && !isContract(id)) throw Error('This protected order link is invalid.');
+}
+function eq(val, wanted) { return val?.length===wanted.length && wanted.every((value,i)=>val[i]===value); }
+const contractId = result => Address.fromScVal(result.returnValue).toString();
+export async function getVerifiedOrder(link, {rpcServer=server, wasmHash=protectedWasmHash}={}) {
+  const {id,manifest}=link;
+  trusted(wasmHash,id);
+  const entry=await rpcServer.getContractData(id,xdr.ScVal.scvLedgerKeyContractInstance());
+  const executable=entry.val.contractData().val().instance().executable();
+  if (executable.switch()!==xdr.ContractExecutableType.contractExecutableWasm() || hex(executable.wasmHash())!==wasmHash)
+    throw Error('This link does not point to the configured Sako Protected contract.');
+  const rpcAccount = await rpcServer.getAccount(findOrganizer(entry));
+  const read = async (method,...args) => {
+    const tx = new TransactionBuilder(new Account(rpcAccount.accountId(),rpcAccount.sequenceNumber()),{fee:'10000',networkPassphrase:network})
+      .addOperation(by(id,method,...args)).setTimeout(30).build();
+    return readSimulated(rpcServer,tx);
+  };
+  const order=await read('order');
+  const status=await read('status');
+  verifyOrderFields(order,status,await hashManifest(manifest));
+  return {...order,status:status[0], updatedLedger:entry.lastModifiedLedgerSeq};
+}
+function findOrganizer(entry) {
+  // The organizer's public address is used only as the source of unsigned reads.
+  const items=entry.val.contractData().val().instance().storage()??[];
+  for (const item of items) {
+    const {organizer}=scValToNative(item.val())??{};
+    if (isWallet(organizer)) return organizer;
+  }
+  throw Error('Protected terms are not available on Stellar Testnet.');
+}
+async function readSimulated(rpcServer, tx) {
+  const result=await rpcServer.simulateTransaction(tx);
+  if (result.restorePreamble || result.error || !result.result?.retval)
+    throw Error('Stellar could not verify this record. It may be archived or temporarily unavailable.');
+  return scValToNative(result.result.retval);
+}
+function verifyOrderFields(order,status,expectedHash) {
+  if (!order || order.token!==token || !isWallet(order.supplier) || !isWallet(order.organizer) ||
+      typeof order.target!=='bigint' || order.target<=0n || order.target>1_000_000n*UNIT ||
+      typeof order.funded!=='bigint' || order.funded<0n || order.funded>order.target ||
+      typeof order.approval_weight!=='bigint' || order.approval_weight<0n || order.approval_weight>order.target ||
+      typeof order.refunded!=='bigint' || order.refunded<0n || order.refunded>order.funded ||
+      typeof order.funding_deadline!=='bigint' || typeof order.fulfillment_deadline!=='bigint' ||
+      order.fulfillment_deadline<=order.funding_deadline || order.fulfillment_deadline>BigInt(Number.MAX_SAFE_INTEGER) ||
+      !Array.isArray(status) || status.length!==1 || !statuses.has(status[0]))
+    throw Error('Unexpected Stellar order state. No transaction can be signed from this screen.');
+  if (!eq(order.terms_hash,expectedHash)) throw Error('The item list or agreed share in this link does not match Stellar. Do not use this link.');
+  // Status and terms use separate unsigned calls. Reject conflicting snapshots
+  // rather than applying actions from a read that straddled a ledger close.
+  const consistent = {
+    AwaitingAcceptance: !order.accepted && !order.settled && order.funded===0n,
+    Collecting: order.accepted && !order.settled && order.funded<order.target,
+    Funded: order.accepted && !order.settled && order.funded===order.target && !order.fulfillment_hash,
+    Fulfilled: order.accepted && !order.settled && order.funded===order.target && order.fulfillment_hash?.length===32,
+    Settled: order.accepted && order.settled && order.funded===order.target && order.approval_weight>order.target/2n,
+    Refundable: !order.settled,
+  };
+  if (!consistent[status[0]]) throw Error('Stellar changed this order during the read. Refresh and check the updated terms before acting.');
+}
+export async function getVerifiedParticipation(id,publicKey,{rpcServer=server}={}) {
+  if (!isContract(id) || !isWallet(publicKey)) throw Error('Invalid testnet order or wallet.');
+  const addr=createAddress(publicKey);
+  const read=async method => {
+    const account=await rpcServer.getAccount(publicKey);
+    const tx=new TransactionBuilder(account,{fee:'10000',networkPassphrase:network}).addOperation(by(id,method,addr)).setTimeout(30).build();
+    return readSimulated(rpcServer,tx);
+  };
+  const [paid,approved]=await Promise.all([read('contribution'),read('approved')]);
+  if (typeof paid!=='bigint' || paid<0n || typeof approved!=='boolean') throw Error('Could not verify this wallet’s contribution.');
+  return {paid,approved};
+}
+export async function runProtectedOperation(signer, op, {rpcServer=server,onPending,onFinal,sleep=pause}={}) {
+  const acct=await rpcServer.getAccount(signer.publicKey());
+  const draft=new TransactionBuilder(acct,{fee:'10000',networkPassphrase:network}).addOperation(op).setTimeout(90).build();
+  const tx=await rpcServer.prepareTransaction(draft);
+  const signed=await signer.sign(tx);
+  if (!signed?.hash || signed.hash().toString('hex')!==tx.hash().toString('hex') || !signed.signatures?.length)
+    throw Error('The wallet did not sign the transaction reviewed by Sako.');
+  const hash=signed.hash().toString('hex');
+  if (onPending) await onPending(hash,Number(tx.timeBounds.maxTime));
+  let result;
+  try {
+    const submitted=await rpcServer.sendTransaction(signed);
+    if (submitted.hash!==hash) throw Error('Receipt hash could not be verified.');
+    for(let i=0;i<18;i++) {
+      const check=await rpcServer.getTransaction(hash);
+      if (check.status==='SUCCESS'||check.status==='FAILED') {result=check;break;}
+      if (submitted.status==='ERROR' || submitted.status==='TRY_AGAIN_LATER') break;
+      await sleep(1100);
+    }
+  } catch {/* a transport failure can leave a broadcast outcome unknown */}
+  if (!result) throw Error('The submission outcome is not confirmed. Use Check transaction before retrying.');
+  if (onFinal) await onFinal(result);
+  if (result.status!=='SUCCESS') throw Error('The transaction was recorded as failed. No successful change was reported.');
+  return result;
+}
+export const receiptUrl = hash => 'https://stellar.expert/explorer/testnet/tx/'+hash;
+export async function readProtectedReceipt(hash,{rpcServer=server}={}) {
+  if (!/^[a-f0-9]{64}$/.test(hash??'')) throw Error('Invalid Stellar transaction hash.');
+  return rpcServer.getTransaction(hash);
+}
+export const createdOrderId = result => contractId(result);
+export function createProtected(signer,draft,options={}) {
+  const hash=options.wasmHash??protectedWasmHash;
+  trusted(hash);
+  return hashManifest(draft.manifest).then(digest=>runProtectedOperation(signer,Operation.createCustomContract({
+    address:createAddress(signer.publicKey()),wasmHash:fromHex(hash),constructorArgs:[
+     createAddress(signer.publicKey()),createAddress(draft.supplier),createAddress(token),
+     num(draft.target,'i128'),num(draft.fundingDeadline,'u64'),num(draft.fulfillmentDeadline,'u64'),bytesVal(digest),
+    ],
+  }),options));
+}
+export function submitProtectedAction(signer,link,action,payload,options={}) {
+  return protectedAction(signer,link,action,payload,options);
+}
+async function protectedAction(signer,link,action,payload,{lookup=getVerifiedOrder, participation=getVerifiedParticipation,...opts}) {
+  const current=await lookup(link,opts);
+  const wallet=signer.publicKey();
+  const addr=createAddress(wallet);
+  let args;
+  switch(action) {
+    case 'accept':
+      if (current.status!=='AwaitingAcceptance'||wallet!==current.supplier) throw Error('Only the named supplier can accept this open quote.');
+      args=[addr,bytesVal(await hashManifest(link.manifest))];break;
+    case 'contribute':
+      if (current.status!=='Collecting'||wallet===current.supplier) throw Error('Only group members can contribute after supplier acceptance.');
+      if (typeof payload!=='bigint'||payload<=0n||payload>current.target-current.funded)
+        throw Error('Enter a contribution within the amount the group still needs.');
+      args=[addr,num(payload,'i128')];break;
+    case 'declare_fulfillment':
+      if (current.status!=='Funded'||wallet!==current.supplier) throw Error('Only the named supplier can declare fulfillment after full funding.');
+      args=[addr,bytesVal(await hashProgressNote(payload))];break;
+    case 'approve': {
+      if (current.status!=='Fulfilled'||wallet===current.supplier) throw Error('Order not open for contributor approval.');
+      const personal=await participation(link.id,wallet,opts);
+      if (personal.paid===0n||personal.approved) throw Error('This wallet cannot approve again, or has no contribution.');
+      args=[addr];break;
+    }
+    case 'refund': {
+      if (current.status!=='Refundable') throw Error('This protected order is not refundable.');
+      const personal=await participation(link.id,wallet,opts);
+      if (personal.paid===0n || payload!==personal.paid) throw Error('The refundable amount changed. Check it again before signing.');
+      args=[addr];break;
+    }
+    default: throw Error('Unknown protected action.');
+  }
+  return runProtectedOperation(signer,by(link.id,action,...args),opts);
+}
