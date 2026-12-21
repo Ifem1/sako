@@ -101,11 +101,12 @@
     <button class="secondary" type="submit">Open order</button>
   </form>
   <form id="createProtected" class="protected-form" hidden>
-    <p class="form-wide hint">Use test XLM only. Have your supplier’s public Stellar wallet ready. <a href="/create">Use immediate settlement instead</a>. <a href="/orders#demo">Try the wallet-free trip demo</a>.</p>
+    <p class="form-wide hint"><span id="protectedAssetHint">Use test XLM only. Have your supplier’s public Stellar wallet ready.</span> <a href="/create">Use immediate settlement instead</a>. <a href="/orders#demo">Try the wallet-free trip demo</a>.</p>
     <label class="form-wide">Order name<input name="title" maxlength="80" required placeholder="e.g. December group trip"></label>
     <label class="form-wide">Items and quantities<textarea name="items" maxlength="500" rows="3" required placeholder="3 rooms for two nights&#10;1 airport transfer"></textarea></label>
     <label class="form-wide">Supplier’s public testnet wallet<input name="supplier" pattern="G[A-Z2-7]{55}" required spellcheck="false" placeholder="G…"></label>
-    <label>Group target in test XLM<input name="target" inputmode="decimal" required placeholder="e.g. 50"></label>
+    <label id="settlementAssetChoice" hidden>Settlement asset<select name="asset" id="settlementAsset" disabled><option value="XLM">Test XLM</option><option value="USDC">Test USDC · Circle</option></select></label>
+    <label><span id="groupTargetUnit">Group target in test XLM</span><input name="target" inputmode="decimal" required placeholder="e.g. 50"></label>
     <label>Suggested share <span class="hint">(optional)</span><input name="share" inputmode="decimal" placeholder="e.g. 12.5"></label>
     <label>Time to fund · minutes<input name="fundingMinutes" type="number" min="2" max="1440" step="1" value="60" required></label>
     <label>Extra time to verify delivery · minutes<input name="fulfillmentMinutes" type="number" min="1" max="1440" step="1" value="60" required></label>
@@ -143,8 +144,9 @@
         <p class="hint">Share the reference with members privately. Only its digital fingerprint is recorded on Stellar. Don’t use private personal information.</p>
         <button type="submit">Declare fulfillment</button>
       </form>
+      <aside id="protectedUsdcWallet" hidden><p id="protectedUsdcBalance" role="status"></p><p class="hint">Set up the official Circle Testnet USDC trustline using your wallet or the <a href="https://developers.stellar.org/docs/build/agentic-payments/x402/quickstart-guide" rel="noreferrer">Stellar guide</a>. Use the <a href="https://faucet.circle.com/" rel="noreferrer">official Circle Faucet</a> with public addresses only. Transaction fees and reserves still use test XLM.</p></aside>
       <form id="contributeProtected" hidden>
-        <label>Contribution in test XLM<input name="amount" inputmode="decimal" required placeholder="e.g. 10.5"></label><button type="submit">Contribute</button>
+        <label><span id="contributionUnit">Contribution in test XLM</span><input name="amount" inputmode="decimal" required placeholder="e.g. 10.5"></label><button type="submit">Contribute</button>
       </form>
       <div id="approvalProtected" hidden>
         <label class="approval-label"><input id="approvalAck" type="checkbox"> I checked fulfillment. I understand this approval can release funds to the named supplier.</label>

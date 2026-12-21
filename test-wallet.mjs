@@ -1,5 +1,6 @@
 import {Address, Asset, Keypair, Networks, TransactionBuilder, scValToNative} from '@stellar/stellar-sdk';
 import {protectedWasmHash} from './protected-code.mjs';
+import {USDC_TESTNET_SAC,USDC_V3_WASM_HASH,USDC_PUBLIC_ENABLED} from './protected-assets.mjs';
 import {server} from './network.mjs';
 
 const TESTNET = Networks.TESTNET;
@@ -14,7 +15,7 @@ const sameBytes=(a,b)=>a?.length===32&&b?.length===32&&hex(a)===hex(b);
 const token = Asset.native().contractId(TESTNET);
 const faucet = 'https://friendbot.stellar.org/?addr=';
 
-function checkTransaction(tx, owner, expected, wasmHash) {
+function checkTransaction(tx, owner, expected, wasmHash, enabledUsdc) {
   const expiry=Number(tx.timeBounds?.maxTime), now=Math.floor(Date.now()/1000);
   if(tx.source!==owner || !Array.isArray(tx.operations)||tx.operations.length!==1||tx.signatures.length!==0||
      !/^\d+$/.test(tx.fee)||BigInt(tx.fee)>FEE_LIMIT||!Number.isSafeInteger(expiry)||expiry<=now||expiry>now+180)
@@ -24,11 +25,16 @@ function checkTransaction(tx, owner, expected, wasmHash) {
     throw Error('The temporary wallet only signs the protected action you asked for.');
   const call=op.func;
   const kind=call.switch().name;
+  if(expected.asset!==undefined&&expected.asset!=='XLM'&&(expected.asset!=='USDC'||!enabledUsdc))
+    throw Error('That protected Testnet settlement asset is not enabled.');
   if(expected.action==='create'){
-    if(kind!=='hostFunctionTypeCreateContractV2'||!HEX.test(wasmHash??''))throw Error('Not a configured protected deployment.');
+    const isUsdc=expected.asset==='USDC';
+    const expectedWasm=isUsdc?USDC_V3_WASM_HASH:wasmHash;
+    const expectedToken=isUsdc?USDC_TESTNET_SAC:token;
+    if(kind!=='hostFunctionTypeCreateContractV2'||!HEX.test(expectedWasm??''))throw Error('Not a configured protected deployment.');
     const contract=call.createContractV2(),code=contract.executable(),args=contract.constructorArgs().map(scValToNative);
-    if(code.switch().name!=='contractExecutableWasm'||hex(code.wasmHash())!==wasmHash||
-       args.length!==7||args[0]!==owner||args[1]!==expected.supplier||args[2]!==token||
+    if(code.switch().name!=='contractExecutableWasm'||hex(code.wasmHash())!==expectedWasm||
+       args.length!==7||args[0]!==owner||args[1]!==expected.supplier||args[2]!==expectedToken||
        args[3]!==expected.target||args[4]!==BigInt(expected.fundingDeadline)||args[5]!==BigInt(expected.fulfillmentDeadline)||
        !sameBytes(args[6],expected.digest))
       throw Error('The deployment did not match the protected terms you reviewed.');
@@ -73,7 +79,7 @@ export function newTemporaryTestnetWallet(options={}) {
 
 // Internally reused by the encrypted Sako vault after authenticated decryption.
 // There is no raw-key import UI; all signing stays Testnet-only and intent-scoped.
-export function newScopedTestnetWallet(key,{confirm, funded=fundFromOfficialFriendbot, wasmHash=protectedWasmHash}={}) {
+export function newScopedTestnetWallet(key,{confirm, funded=fundFromOfficialFriendbot, wasmHash=protectedWasmHash, enabledUsdc=USDC_PUBLIC_ENABLED}={}) {
   if(typeof confirm!=='function')throw Error('Local wallet requires a transaction review step.');
   const address=key.publicKey();
   let armed, funding=false, isFunded=false;
@@ -109,11 +115,11 @@ export function newScopedTestnetWallet(key,{confirm, funded=fundFromOfficialFrie
           return {error:{message:'No matching confirmed Testnet wallet action.'}};
         try {
           const tx=TransactionBuilder.fromXDR(transactionXdr,TESTNET);
-          checkTransaction(tx,address,expected,wasmHash);
+          checkTransaction(tx,address,expected,wasmHash,enabledUsdc);
           const approved=await confirm({
             action:expected.action,label:WORDS[expected.action],owner:address,
             supplier:expected.supplier,orderId:expected.orderId,
-            amount:expected.amount,fee:BigInt(tx.fee),
+            amount:expected.amount,fee:BigInt(tx.fee),asset:expected.asset??'XLM',
           });
           if(!approved||!key||Number(tx.timeBounds.maxTime)<=Math.floor(Date.now()/1000))
             return {error:{message:'Testnet signature declined or expired.'}};

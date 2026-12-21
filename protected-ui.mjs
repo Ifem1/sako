@@ -1,9 +1,12 @@
 import {prepareProtectedRestore,submitProtectedRestore} from './protected-restore.mjs';
 import freighter from '@stellar/freighter-api';
+import {server} from './network.mjs';
+import {USDC_PUBLIC_ENABLED,termsAsset,readTestnetUsdc} from './protected-assets.mjs';
 import {formatXlm} from './order-read.mjs';
 import {parseXlm,percentage,timeLeft} from './workspace.mjs';
 import {connectTestnetWallet} from './wallet.mjs';
 import {newTemporaryTestnetWallet} from './test-wallet.mjs';
+import {openProtectedVault} from './wallet-vault.mjs';
 import {mountWalletVault} from './wallet-vault-ui.mjs';
 import {protectedAvailable,getVerifiedOrder,getVerifiedParticipation,parseProtectedFragment,protectedFragment,validateDraft,createProtected,submitProtectedAction,readProtectedReceipt,receiptUrl,createdOrderId,hashProgressNote,hashManifest} from './protected-network.mjs';
 
@@ -11,10 +14,11 @@ const bookKey='sako.testnet.protected.saved';
 const pendingKey='sako.testnet.protected.pending';
 const receiptKey='sako.testnet.protected.receipts';
 const maxSaved=30;
-const progressCopy=(paid,share)=>{
+const amount=(value,asset='XLM')=>formatXlm(value)+' test '+asset;
+const progressCopy=(paid,share,symbol)=>{
   const target=share?parseXlm(share):0n;
-  return !target?formatXlm(paid)+' test XLM contributed · no suggested share':
-    formatXlm(paid)+' / '+formatXlm(target)+' test XLM · '+(paid>=target?'share covered':formatXlm(target-paid)+' left');
+  return !target?amount(paid,symbol)+' contributed · no suggested share':
+    formatXlm(paid)+' / '+amount(target,symbol)+' · '+(paid>=target?'share covered':formatXlm(target-paid)+' left');
 };
 const hex=bytes=>Array.from(bytes??[], b=>b.toString(16).padStart(2,'0')).join('');
 const localTime=seconds=>new Date(Number(seconds)*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -38,7 +42,7 @@ function linkEntry(id,fragment,supplier) {return {id,fragment,supplier};}
 function publicPath(path) {return path==='/supplier'?'/supplier':'/protected';}
 
 export async function mountProtected(doc,host,{provider=freighter,configured=protectedAvailable,lookup=getVerifiedOrder,
-    participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt,makeTemporaryWallet=newTemporaryTestnetWallet,quoteStorage=prepareProtectedRestore,restoreStorage=submitProtectedRestore,openVault}={}) {
+    participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt,makeTemporaryWallet=newTemporaryTestnetWallet,quoteStorage=prepareProtectedRestore,restoreStorage=submitProtectedRestore,openVault,enabledUsdc=USDC_PUBLIC_ENABLED,readUsdc=address=>readTestnetUsdc(address,{rpcServer:server})}={}) {
   const el=id=>doc.getElementById(id);
   const status=msg=>{el('protectedStatus').textContent=msg;};
   const supplierRoute=host.location.pathname.replace(/\/$/,'')==='/supplier';
@@ -50,11 +54,12 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el(place).replaceChildren(...fields.flatMap(([label,value])=>[node('dt',label),node('dd',value)]));
   }
   function terms(order, manifest) {
+    const {symbol}=termsAsset(manifest);
     return [
       ['Order',manifest.title],['Items and quantities',manifest.items.join('\n')],
       ['Supplier wallet',order.supplier],
-      ['Group funding goal',formatXlm(order.target)+' test XLM'],
-      ['Suggested share',manifest.share?formatXlm(parseXlm(manifest.share))+' test XLM':'No suggested share'],
+      ['Group funding goal',amount(order.target,symbol)],
+      ['Suggested share',manifest.share?amount(parseXlm(manifest.share),symbol):'No suggested share'],
       ['Fund by',localTime(order.funding_deadline??order.fundingDeadline)],
       ['Approve by',localTime(order.fulfillment_deadline??order.fulfillmentDeadline)],
       ['Settlement','Supplier acceptance first. After funding, payout requires approval from contributors holding more than half the goal.'],
@@ -165,7 +170,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     const fields=[['Local testnet wallet',info.owner],['Maximum network fee',formatXlm(info.fee)+' test XLM']];
     if(info.orderId)fields.push(['Order contract',info.orderId]);
     if(info.supplier)fields.push(['Supplier wallet',info.supplier]);
-    if(info.amount!==undefined)fields.push([info.action==='create'?'Group target (not charged now)':'Amount',formatXlm(info.amount)+' test XLM']);
+    if(info.amount!==undefined)fields.push([info.action==='create'?'Group target (not charged now)':'Amount',amount(info.amount,info.asset)]);
     return reviewTemporary(info.label,'Only Stellar Testnet will be used. Check the action and maximum fee before signing.',fields,'Sign testnet transaction');
   }
   function endTemporary() {
@@ -191,9 +196,19 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     allReceipts=getStore(host,receiptKey,{});
     loadPending();
     el('protectedConfig').hidden=configured;
+    el('settlementAssetChoice').hidden=!enabledUsdc;
+    const picked=el('settlementAsset');
+    picked.disabled=!enabledUsdc;
+    picked.onchange=()=>{
+      el('groupTargetUnit').textContent='Group target in test '+picked.value;
+      el('protectedAssetHint').textContent=picked.value==='USDC'?
+        'Official Circle USDC on Stellar Testnet. Participant wallets need a USDC trustline and test XLM for fees.':
+        'Use test XLM only. Have your supplier’s public Stellar wallet ready.';
+    };
     vaultUI=mountWalletVault(doc,host,{
       enabled:configured,run:busy,review:reviewTemporary,confirmSignature:confirmTemporarySignature,
-      canUse:()=>!temporary&&!pending,busy:()=>runBusy,openVault,
+      canUse:()=>!temporary&&!pending,busy:()=>runBusy,
+      openVault:openVault??((record,passphrase,opts)=>openProtectedVault(record,passphrase,{...opts,enabledUsdc})),
       ready:async()=>{await connectWallet();await refresh();renderSaved();},
       changed:active=>{
         wallet=personal=undefined;el('approvalAck').checked=false;
@@ -207,7 +222,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(disabled()||temporary||pending||!el('temporaryConsent').checked)return;
       if(vaultUI?.current())throw Error('Lock the saved wallet before creating a temporary wallet.');
       if(host.isSecureContext===false)throw Error('Use the HTTPS Sako site to create a temporary wallet.');
-      temporary=makeTemporaryWallet({confirm:confirmTemporarySignature});
+      temporary=makeTemporaryWallet({confirm:confirmTemporarySignature,enabledUsdc});
       wallet=undefined;personal=undefined;el('approvalAck').checked=false;
       renderTemporary();
       status('Temporary testnet wallet created. Fund it separately when ready. Keep this tab open.');
@@ -252,7 +267,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       e.preventDefault();
       if(disabled()||pending)return;
       try {
-        draft=validateDraft(new host.FormData(e.currentTarget));
+        draft=validateDraft(new host.FormData(e.currentTarget),{enabledUsdc});
         renderTerms('reviewTerms',terms(draft,draft.manifest));
         el('createProtected').hidden=true;el('reviewProtected').hidden=false;status('Review the fixed payment terms before you sign.');
         el('signCreateProtected').focus();
@@ -268,7 +283,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(signer.publicKey()===savedDraft.supplier)throw Error('The organizer and supplier need different testnet wallets.');
       status('Review the new protected order in your wallet.');
       const perform=()=>create(signer,savedDraft,txOptions('create',null,savedDraft.manifest));
-      const result=localSigner()?await withTemporaryApproval({action:'create',...savedDraft,amount:savedDraft.target,digest:await hashManifest(savedDraft.manifest)},perform):await perform();
+      const result=localSigner()?await withTemporaryApproval({action:'create',...savedDraft,amount:savedDraft.target,asset:termsAsset(savedDraft.manifest).symbol,digest:await hashManifest(savedDraft.manifest)},perform):await perform();
       await finalize(result);
     });
     el('saveProtected').onclick=()=>{if(current&&order&&save(current,order)){renderSaved();status('Saved in this browser.');}else status('Couldn’t save in this browser. Copy the link instead.');};
@@ -368,7 +383,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     try { current=parseProtectedFragment(host.location.hash); }
     catch(err){status(err.message);el('openProtected').hidden=false;return;}
     if(!configured)return;
-    el('storageRecovery').hidden=false;
+    el('storageRecovery').hidden=current.manifest.version!==2;
     try {await refresh();} catch(err){status(err.message);}
   }
   async function connectWallet(expectSame=false) {
@@ -391,16 +406,18 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     if(!current||!configured)return;
     const link=current,ticket=++loadId;
     try {
-      const latest=await lookup(link);
+      const latest=await lookup(link,{enabledUsdc});
       if(link!==current||ticket!==loadId)return;
       order=latest;
+      const {symbol}=termsAsset(link.manifest);
+      el('contributionUnit').textContent='Contribution in test '+symbol;
       el('viewProtected').hidden=false;
       el('protectedOrderName').textContent=link.manifest.title;
-      el('protectedFunding').textContent=formatXlm(order.funded)+' / '+formatXlm(order.target)+' test XLM';
-      el('protectedApproval').textContent=formatXlm(order.approval_weight)+' / '+formatXlm(order.target)+' test XLM';
+      el('protectedFunding').textContent=formatXlm(order.funded)+' / '+amount(order.target,symbol);
+      el('protectedApproval').textContent=formatXlm(order.approval_weight)+' / '+amount(order.target,symbol);
       el('protectedMeter').value=percentage(order.funded,order.target);
       el('protectedRaisedLine').textContent=order.status==='Collecting'?
-        formatXlm(order.target-order.funded)+' test XLM to go · '+timeLeft(order.funding_deadline):
+        amount(order.target-order.funded,symbol)+' to go · '+timeLeft(order.funding_deadline):
         order.funded===order.target?'Funding target reached.':'Group goal not yet reached.';
       const [title,copy]=state[order.status];
       const refundedAll=order.status==='Refundable' && order.funded>0n && order.refunded===order.funded;
@@ -414,6 +431,19 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       el('inspectProtected').href='https://stellar.expert/explorer/testnet/contract/'+link.id;
       const activeWallet=wallet?.publicKey();
       let result;
+      const usdcBox=el('protectedUsdcWallet');
+      usdcBox.hidden=symbol!=='USDC'||!enabledUsdc;
+      el('protectedUsdcBalance').textContent=activeWallet?'Checking this wallet’s USDC trustline…':'Connect a Testnet wallet to check its USDC trustline.';
+      if(symbol==='USDC'&&activeWallet&&enabledUsdc){
+        let text;
+        try {
+          const value=await readUsdc(activeWallet);
+          text=value.status==='authorized'?amount(value.spendable,'USDC')+' spendable · '+amount(value.receivable,'USDC')+' receive capacity':
+            'An authorized trustline for official Circle Testnet USDC is required.';
+        } catch {text='The USDC trustline could not be verified. Refresh and try again.';}
+        if(link!==current||ticket!==loadId||activeWallet!==wallet?.publicKey())return;
+        el('protectedUsdcBalance').textContent=text;
+      }
       if(activeWallet)try {result=await participation(link.id,activeWallet);}catch{/* unverified, never zero */}
       if(link!==current||ticket!==loadId||activeWallet!==wallet?.publicKey())return;
       personal=result;renderActions();rememberedReceipt();
@@ -440,8 +470,8 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('approveProtected').disabled=runBusy||!el('approvalAck').checked;
     el('protectedPersonal').textContent=!w?'Connect a testnet wallet to check your role and contribution.':
       supplier?'Your wallet is the named supplier.': !personal?'Your contribution couldn’t be verified. Refresh before acting.':
-      progressCopy(personal.paid,current?.manifest?.share)+(personal.approved?' · approval is recorded.':'');
-    if(!refund.hidden)el('protectedRefundAmount').textContent='You can claim '+formatXlm(personal.paid)+' test XLM.';
+      progressCopy(personal.paid,current?.manifest?.share,current?.manifest?.asset??'XLM')+(personal.approved?' · approval is recorded.':'');
+    if(!refund.hidden)el('protectedRefundAmount').textContent='You can claim '+amount(personal.paid,current?.manifest?.asset)+'.';
     el('signCreateProtected').disabled=!!pending||runBusy;
   }
   async function busy(fn) {
@@ -452,6 +482,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   }
   function txOptions(action, orderId, manifest) {
     return {
+      enabledUsdc,
       async onPending(hash,expires) {
         const candidate={hash,expires,action,orderId,manifest,started:Math.floor(Date.now()/1000)};
         if(!putStore(host,pendingKey,candidate))throw Error('The browser could not save a pending transaction reference. Nothing was broadcast.');
@@ -472,7 +503,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       status('Review this protected '+action.replaceAll('_',' ')+' in your testnet wallet.');
       const perform=()=>submit(signer,link,action,payload,txOptions(action,link.id,link.manifest));
       const expected=localSigner()?{
-        action,orderId:link.id,supplier:order.supplier,
+        action,orderId:link.id,supplier:order.supplier,asset:termsAsset(link.manifest).symbol,
         amount:typeof payload==='bigint'?payload:undefined,
         digest:action==='accept'?await hashManifest(link.manifest):action==='declare_fulfillment'?await hashProgressNote(payload):undefined,
       }:null;

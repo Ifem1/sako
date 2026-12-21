@@ -1,0 +1,11 @@
+# Protected V3 candidate: official Stellar Testnet USDC
+
+USDC stays **disabled by default**. This is a development prototype and does not replace V1 or V2 terms, order links, asset identity or archive recovery. Do not flip the public flag simply because local tests pass.
+
+The candidate accepts only an explicit Version 3 USDC manifest (its terms digest commits to the version and asset), official Testnet Circle USDC SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`, and normalized version-specific WASM SHA-256 `e7dfa19cf59d8e3cbce74e11c26bbbace523e325581c5ed79a961a511ef625c4`. Asset identity is derived locally and verified against Stellar, not supplied by an order-link user. Amounts, authorized trustline balances, liabilities and receiving capacity use exact seven-decimal integer units. Fees remain test XLM. The local review binds the create action to version-specific code and immutable token ID.
+
+This candidate reads exact authorized trustlines via the official Soroban RPC (network errors are not “missing”). The protected workflow prechecks contribution balance, supplier receiving capacity at acceptance/release, and individual refund receiving capacity. Actual contract and ledger checks remain authoritative if balances or restrictions change before execution. A trustline holds no funds; an issuer can restrict use of its asset. Do not imply permanence, redeemability or purchase delivery.
+
+**Before release:** verify that the official faucet actually credits the Testnet address; verify multi-wallet protected payout, separate deadline refund, exact contract identity and receipt balances, and an actual browser pass using the same app. Onboarding currently links to official Stellar instructions and the Circle faucet; it does not create a trustline inside Sako. Existing history/discovery and archive recovery are V1/V2-specific and must remain clearly scoped. No mainnet, alternate issuer, arbitrary asset field, paid faucet, or recovery-phrase import. Source contracts and isolated Rust fixture: branch `sako-usdc-v3-lab`.
+
+Local check: `node --test test/usdc-prototype.test.mjs` and then `npm test && npm run build`. The opt-in test fixture uses injected transports and is **not** live settlement evidence.

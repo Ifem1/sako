@@ -3,6 +3,7 @@ import {Account, Address, Asset, Contract, Operation, StrKey, TransactionBuilder
 import {network, server, pause} from './network.mjs';
 import {protectedWasmHash} from './protected-code.mjs';
 import {UNIT, parseXlm} from './workspace.mjs';
+import {termsAsset,USDC_PUBLIC_ENABLED,requireTestnetUsdc} from './protected-assets.mjs';
 
 export const token = Asset.native().contractId(network);
 export const MAX_FRAGMENT = 6000;
@@ -15,16 +16,17 @@ const validAmount = value => typeof value === 'string' && /^\d{1,7}(?:\.\d{1,7})
 const digest = async bytes => new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes)));
 
 export function validateManifest(m) {
-  if (!m || typeof m !== 'object' || m.version!==2 || typeof m.title!=='string' ||
+  if (!m || typeof m !== 'object' || ![2,3].includes(m.version) || typeof m.title!=='string' ||
       !m.title.trim() || m.title.length>80 || !Array.isArray(m.items) || m.items.length<1 ||
       m.items.some(item=>typeof item!=='string' || !item.trim()) ||
       m.items.join('\n').length>500 ||
       (m.share!==null && !validAmount(m.share))) throw Error('The shared order details are incomplete.');
-  return {version:2,title:m.title,items:m.items.slice(),share:m.share};
+  const {symbol}=termsAsset(m);
+  return {version:m.version,title:m.title,items:m.items.slice(),share:m.share,...(m.version===3?{asset:symbol}:{})};
 }
 export const hashManifest = m => {
-  const {version,title,items,share}=validateManifest(m);
-  return digest(JSON.stringify([version,title,items,share]));
+  const {version,title,items,share,asset}=validateManifest(m);
+  return digest(JSON.stringify(version===2?[version,title,items,share]:[version,title,items,share,asset]));
 };
 export function hashProgressNote(note) {
   if (typeof note!=='string' || !note.trim() || note.trim().length>500) throw Error('Enter a fulfillment reference, no more than 500 characters.');
@@ -38,17 +40,19 @@ export function parseProtectedFragment(fragment) {
   if (!isContract(share?.id)) throw Error('This protected order link is invalid.');
   return {id:share.id,manifest:validateManifest(share.manifest)};
 }
-export function validateDraft(form, {now=Math.floor(Date.now()/1000), previewId} = {}) {
+export function validateDraft(form, {now=Math.floor(Date.now()/1000), previewId, enabledUsdc=USDC_PUBLIC_ENABLED} = {}) {
   const title=String(form.get('title')??'').trim();
   const items=String(form.get('items')??'').split('\n').map(s=>s.trim()).filter(Boolean);
   const supplier=String(form.get('supplier')??'').trim();
   const target=parseXlm(form.get('target'));
   const shareText=String(form.get('share')??'').trim();
-  const manifest=validateManifest({version:2,title,items,share:shareText||null});
+  const selected=form.get('asset')??'XLM';
+  if (selected!=='XLM'&&(selected!=='USDC'||!enabledUsdc))throw Error('That protected settlement asset is not enabled.');
+  const manifest=validateManifest({version:selected==='USDC'?3:2,title,items,share:shareText||null,...(selected==='USDC'?{asset:selected}:{})});
   const fundingMinutes=Number(form.get('fundingMinutes'));
   const fulfillmentMinutes=Number(form.get('fulfillmentMinutes'));
   if (!isWallet(supplier)) throw Error('Enter a valid public Stellar wallet address for the supplier.');
-  if (target<=0n || target>1_000_000n*UNIT) throw Error('Enter a positive group target, up to 1,000,000 test XLM and seven decimal places.');
+  if (target<=0n || target>1_000_000n*UNIT) throw Error('Enter a positive group target, up to 1,000,000 test '+selected+' and seven decimal places.');
   if (shareText && parseXlm(shareText)>target) throw Error('The suggested share cannot exceed the group target.');
   if (!Number.isSafeInteger(fundingMinutes) || fundingMinutes<2 || fundingMinutes>1440 ||
       !Number.isSafeInteger(fulfillmentMinutes) || fulfillmentMinutes<1 || fulfillmentMinutes>1440)
@@ -70,8 +74,11 @@ function trusted(hash, id) {
 }
 function eq(val, wanted) { return val?.length===wanted.length && wanted.every((value,i)=>val[i]===value); }
 const contractId = result => Address.fromScVal(result.returnValue).toString();
-export async function getVerifiedOrder(link, {rpcServer=server, wasmHash=protectedWasmHash}={}) {
+export async function getVerifiedOrder(link, {rpcServer=server, wasmHash=protectedWasmHash, enabledUsdc=USDC_PUBLIC_ENABLED}={}) {
   const {id,manifest}=link;
+  const asset=termsAsset(manifest);
+  if(asset.wasmHash&&!enabledUsdc)throw Error('USDC protected orders are not enabled in this release.');
+  wasmHash=asset.wasmHash??wasmHash;
   trusted(wasmHash,id);
   const entry=await rpcServer.getContractData(id,xdr.ScVal.scvLedgerKeyContractInstance());
   const executable=entry.val.contractData().val().instance().executable();
@@ -85,7 +92,7 @@ export async function getVerifiedOrder(link, {rpcServer=server, wasmHash=protect
   };
   const order=await read('order');
   const status=await read('status');
-  verifyOrderFields(order,status,await hashManifest(manifest));
+  verifyOrderFields(order,status,await hashManifest(manifest),asset.token);
   return {...order,status:status[0], updatedLedger:entry.lastModifiedLedgerSeq};
 }
 function findOrganizer(entry) {
@@ -103,8 +110,8 @@ async function readSimulated(rpcServer, tx) {
     throw Error('Stellar could not verify this record. It may be archived or temporarily unavailable.');
   return scValToNative(result.result.retval);
 }
-function verifyOrderFields(order,status,expectedHash) {
-  if (!order || order.token!==token || !isWallet(order.supplier) || !isWallet(order.organizer) ||
+function verifyOrderFields(order,status,expectedHash,expectedToken) {
+  if (!order || order.token!==expectedToken || !isWallet(order.supplier) || !isWallet(order.organizer) ||
       typeof order.target!=='bigint' || order.target<=0n || order.target>1_000_000n*UNIT ||
       typeof order.funded!=='bigint' || order.funded<0n || order.funded>order.target ||
       typeof order.approval_weight!=='bigint' || order.approval_weight<0n || order.approval_weight>order.target ||
@@ -171,11 +178,13 @@ export async function readProtectedReceipt(hash,{rpcServer=server}={}) {
 }
 export const createdOrderId = result => contractId(result);
 export function createProtected(signer,draft,options={}) {
-  const hash=options.wasmHash??protectedWasmHash;
+  const asset=termsAsset(draft.manifest);
+  if(asset.wasmHash&&!(options.enabledUsdc??USDC_PUBLIC_ENABLED))throw Error('USDC protected orders are not enabled in this release.');
+  const hash=asset.wasmHash??options.wasmHash??protectedWasmHash;
   trusted(hash);
   return hashManifest(draft.manifest).then(digest=>runProtectedOperation(signer,Operation.createCustomContract({
     address:new Address(signer.publicKey()),wasmHash:fromHex(hash),constructorArgs:[
-     createAddress(signer.publicKey()),createAddress(draft.supplier),createAddress(token),
+     createAddress(signer.publicKey()),createAddress(draft.supplier),createAddress(asset.token),
      num(draft.target,'i128'),num(draft.fundingDeadline,'u64'),num(draft.fulfillmentDeadline,'u64'),bytesVal(digest),
     ],
   }),options));
@@ -184,18 +193,24 @@ export function submitProtectedAction(signer,link,action,payload,options={}) {
   return protectedAction(signer,link,action,payload,options);
 }
 async function protectedAction(signer,link,action,payload,{lookup=getVerifiedOrder, participation=getVerifiedParticipation,...opts}) {
+  const asset=termsAsset(link.manifest);
+  if(asset.wasmHash&&!(opts.enabledUsdc??USDC_PUBLIC_ENABLED))throw Error('USDC protected orders are not enabled in this release.');
   const current=await lookup(link,opts);
+  const verifyTrustline=opts.verifyTrustline??requireTestnetUsdc;
+  const trustline=(address,limits)=>asset.symbol==='USDC'?verifyTrustline(address,{rpcServer:opts.rpcServer??server,...limits}):undefined;
   const wallet=signer.publicKey();
   const addr=createAddress(wallet);
   let args;
   switch(action) {
     case 'accept':
       if (current.status!=='AwaitingAcceptance'||wallet!==current.supplier) throw Error('Only the named supplier can accept this open quote.');
+      await trustline(wallet,{receive:current.target});
       args=[addr,bytesVal(await hashManifest(link.manifest))];break;
     case 'contribute':
       if (current.status!=='Collecting'||wallet===current.supplier) throw Error('Only group members can contribute after supplier acceptance.');
       if (typeof payload!=='bigint'||payload<=0n||payload>current.target-current.funded)
         throw Error('Enter a contribution within the amount the group still needs.');
+      await trustline(wallet,{spend:payload});
       args=[addr,num(payload,'i128')];break;
     case 'declare_fulfillment':
       if (current.status!=='Funded'||wallet!==current.supplier) throw Error('Only the named supplier can declare fulfillment after full funding.');
@@ -204,12 +219,14 @@ async function protectedAction(signer,link,action,payload,{lookup=getVerifiedOrd
       if (current.status!=='Fulfilled'||wallet===current.supplier) throw Error('Order not open for contributor approval.');
       const personal=await participation(link.id,wallet,opts);
       if (personal.paid===0n||personal.approved) throw Error('This wallet cannot approve again, or has no contribution.');
+      if(current.approval_weight+personal.paid>current.target/2n)await trustline(current.supplier,{receive:current.target});
       args=[addr];break;
     }
     case 'refund': {
       if (current.status!=='Refundable') throw Error('This protected order is not refundable.');
       const personal=await participation(link.id,wallet,opts);
       if (personal.paid===0n || payload!==personal.paid) throw Error('The refundable amount changed. Check it again before signing.');
+      await trustline(wallet,{receive:personal.paid});
       args=[addr];break;
     }
     default: throw Error('Unknown protected action.');

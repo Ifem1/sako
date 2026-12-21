@@ -1,8 +1,8 @@
 import type { Operation, Transaction, rpc } from '@stellar/stellar-sdk';
 
-/** Sako V2 uses test XLM exclusively; Stellar amounts are bigint stroops (7 decimals). */
-export interface ProtectedManifest {
-  version: 2;
+/** Stellar XLM and classic USDC quantities use exact bigint seven-decimal units. */
+export type ProtectedManifest = {version: 2; asset?: never} & ProtectedDescription | {version: 3; asset: 'USDC'} & ProtectedDescription;
+export interface ProtectedDescription {
   title: string;
   items: string[];
   /** Optional exact decimal string, not a floating-point value. */
@@ -40,7 +40,7 @@ export interface ProtectedSigner {
   /** Must return the same Testnet transaction with a wallet signature attached. */
   sign(transaction: Transaction): Promise<Transaction>;
 }
-export interface ProtectedReadOptions { rpcServer?: rpc.Server; wasmHash?: string }
+export interface ProtectedReadOptions { rpcServer?: rpc.Server; wasmHash?: string; enabledUsdc?: boolean }
 export interface ProtectedParticipation { paid: bigint; approved: boolean }
 export interface ProtectedSubmitOptions extends ProtectedReadOptions {
   /** Persist hash and maxTime before the transaction is broadcast. */
@@ -55,7 +55,7 @@ export function hashManifest(manifest: ProtectedManifest): Promise<Uint8Array>;
 export function hashProgressNote(note: string): Promise<Uint8Array>;
 export function protectedFragment(link: ProtectedLink): string;
 export function parseProtectedFragment(fragment: string): ProtectedLink;
-export function validateDraft(form: { get(key:string): unknown }, options?: { now?:number; previewId?:string }): ProtectedDraft;
+export function validateDraft(form: { get(key:string): unknown }, options?: { now?:number; previewId?:string; enabledUsdc?:boolean }): ProtectedDraft;
 export function createAddress(address: string): ReturnType<import('@stellar/stellar-sdk').Address['toScVal']>;
 export function bytesVal(value: Uint8Array): ReturnType<typeof import('@stellar/stellar-sdk').nativeToScVal>;
 export function getVerifiedOrder(link: ProtectedLink, options?: ProtectedReadOptions): Promise<ProtectedOrder>;
