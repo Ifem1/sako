@@ -1,3 +1,4 @@
+import {simulationNeedsStorageRestore,transactionNeedsStorageRestore} from './protected-restore.mjs';
 import {Account, Address, Asset, Contract, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr} from '@stellar/stellar-sdk';
 import {network, server, pause} from './network.mjs';
 import {protectedWasmHash} from './protected-code.mjs';
@@ -98,7 +99,7 @@ function findOrganizer(entry) {
 }
 async function readSimulated(rpcServer, tx) {
   const result=await rpcServer.simulateTransaction(tx);
-  if (result.restorePreamble || result.error || !result.result?.retval)
+  if (simulationNeedsStorageRestore(result) || result.error || !result.result?.retval)
     throw Error('Stellar could not verify this record. It may be archived or temporarily unavailable.');
   return scValToNative(result.result.retval);
 }
@@ -141,6 +142,7 @@ export async function runProtectedOperation(signer, op, {rpcServer=server,onPend
   const acct=await rpcServer.getAccount(signer.publicKey());
   const draft=new TransactionBuilder(acct,{fee:'10000',networkPassphrase:network}).addOperation(op).setTimeout(90).build();
   const tx=await rpcServer.prepareTransaction(draft);
+  if(transactionNeedsStorageRestore(tx)) throw Error('The order needs storage recovery. Review it separately before signing any payment.');
   const signed=await signer.sign(tx);
   if (!signed?.hash || signed.hash().toString('hex')!==tx.hash().toString('hex') || !signed.signatures?.length)
     throw Error('The wallet did not sign the transaction reviewed by Sako.');

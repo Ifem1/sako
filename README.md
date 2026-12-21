@@ -10,7 +10,7 @@ Built for **Stellar Hacks: Full Orbit**. Sako grew out of a group trip that fell
 
 Standard orders pay when the target is reached. **Protected orders do not.** The supplier signs the exact quote before anyone funds it. Once the target is reached, the money stays in the contract. The supplier declares fulfillment, then contributors who together paid **more than half** of the target must approve before the contract pays the named supplier. If funding or approval misses the applicable cutoff, individual contributors can claim their own payment. This is not identity checks, a delivery guarantee or one-person-one-vote.
 
-The release candidate is developed separately from the current public site and uses Stellar Testnet only. [Verified Testnet receipts](EVIDENCE.md) · [Judge walkthrough](JUDGES.md) · [Architecture](ARCHITECTURE.md) · [Security limits](SECURITY.md) · [Acceptance checks](ACCEPTANCE.md).
+The release candidate is developed separately from the current public site and uses Stellar Testnet only. [Verified Testnet receipts](EVIDENCE.md) · [Judge walkthrough](JUDGES.md) (also at `/judge` in the preview) · [Architecture](ARCHITECTURE.md) · [Security limits](SECURITY.md) · [Acceptance checks](ACCEPTANCE.md).
 
 ```sh
 ./contract-v2/build-wasm.sh
@@ -18,7 +18,7 @@ cargo +1.90.0 test --locked --manifest-path contract-v2/Cargo.toml
 node scripts/verify-protected-evidence.mjs evidence/protected-testnet.json
 ```
 
-The expected protected contract hash is `728c1b82d37f9e129d299e35690257c266d8fa25e912b8f83348f03ed24be276`. This differs from the historical immediate-settlement contract hash. The two versions have separate routes and source. The protected build uses bounded renewals on writes; persistent entries can still archive. The UI does not claim an unavailable archived contribution is zero. No USDC, early withdrawal, arbitration, real-money support or verified native-wallet popup is claimed.
+The expected protected contract hash is `728c1b82d37f9e129d299e35690257c266d8fa25e912b8f83348f03ed24be276`. This differs from the historical immediate-settlement contract hash. The two versions have separate routes and source. The protected build uses bounded renewals on writes; persistent entries can still archive. The UI does not claim an unavailable archived contribution is zero. The optional [storage recovery review](STORAGE_RECOVERY.md) signs a separate Testnet storage-only transaction through Varial. It was tested against controlled archive responses; real archived entries were not restored in verification. No USDC, early withdrawal, arbitration, real-money support or verified native-wallet popup is claimed.
 
 ## 60-second judge walkthrough (no wallet)
 
@@ -52,6 +52,8 @@ npx --yes serve -s web
 ```
 
 Run `SAKO_TESTNET_READ=1 npm test` to include a live testnet read. To sign a new order from the site, use the official Varial (formerly Freighter) browser wallet on Stellar Testnet with a disposable faucet-funded account. Enter a testnet payout address, approve the transaction, then copy the order link. No recovery phrase is needed by Sako.
+
+The protected workspace can also create a short-lived Testnet wallet without an extension. It uses free faucet test XLM, requires a separate approval for each transaction, and is erased on reload or close. Use a separate tab for each role and keep those tabs open. Existing Varial wallets can still connect when no temporary wallet is active.
 
 ### Build and test the Soroban contract
 

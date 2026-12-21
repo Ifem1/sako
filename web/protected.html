@@ -10,6 +10,31 @@
   <a class="backlink" href="/orders">← My Orders</a>
   <div class="page-head"><div><p class="kicker">Protected settlement · Stellar Testnet</p><h1 id="protectedTitle">Create a protected order</h1></div><button type="button" id="protectedConnect" class="secondary">Connect testnet wallet</button></div>
   <p class="protected-intro" id="protectedIntro">Agree on the order first. Fund it together. Pay only after contributors approve fulfillment.</p>
+  <section class="terms temporary-wallet" id="temporaryWallet" aria-labelledby="temporaryWalletTitle" hidden>
+    <h2 id="temporaryWalletTitle">Try without a wallet extension</h2>
+    <div id="temporarySetup">
+      <p>Make a temporary Stellar Testnet wallet for this tab. It uses free test XLM only.</p>
+      <label class="approval-label"><input id="temporaryConsent" type="checkbox"> I understand this wallet is lost if I reload or close this tab. I can’t recover or export it. I won’t send real funds to it.</label>
+      <button id="createTemporaryWallet" type="button" class="secondary" disabled>Create temporary wallet</button>
+    </div>
+    <div id="temporaryDetails" hidden>
+      <label>Public testnet address<input readonly id="temporaryAddress" spellcheck="false"></label>
+      <button type="button" class="link" id="copyTemporaryAddress">Copy public address</button>
+      <button type="button" id="fundTemporaryWallet" class="secondary">Fund with free test XLM</button>
+      <p id="temporaryFundingState" class="hint" role="status">Not funded yet.</p>
+      <p class="hint">Keep this tab open and paste your order link here. To play a different role, open a separate tab and create another wallet there. <a href="https://lab.stellar.org/account/fund" target="_blank" rel="noopener noreferrer">Open Stellar Lab faucet</a> if funding stalls.</p>
+      <button type="button" class="link" id="discardTemporaryWallet">Discard temporary wallet</button>
+    </div>
+  </section>
+  <dialog id="temporaryDialog" class="temporary-dialog" aria-labelledby="temporaryReviewHeading" aria-describedby="temporaryReviewMessage">
+    <h2 id="temporaryReviewHeading">Review temporary wallet action</h2>
+    <p id="temporaryReviewMessage"></p>
+    <dl id="temporaryReviewDetails" class="protected-terms"></dl>
+    <div class="protected-inline">
+      <button id="cancelTemporaryReview" type="button" class="secondary">Cancel</button>
+      <button id="confirmTemporaryReview" type="button">Sign testnet transaction</button>
+    </div>
+  </dialog>
   <p id="protectedConfig" class="warning hint" hidden>This version has no verified Stellar Testnet contract configured. Live protected orders are unavailable in this build.</p>
   <div id="protectedStatus" role="status" class="notice-line"></div>
   <section id="protectedPending" class="terms" hidden aria-label="Pending transaction">
@@ -17,6 +42,21 @@
     <button id="checkProtectedPending" type="button" class="secondary">Check transaction</button>
     <a id="pendingExplorer" target="_blank" rel="noopener noreferrer">View transaction ↗</a>
   </section>
+  <details id="storageRecovery" class="terms" hidden>
+  <summary>Check unavailable Stellar storage</summary>
+  <p>Testnet records can archive. If Stellar confirms a record is archived, you can review a fee to restore access. This step cannot move contributions or claim a refund.</p>
+  <label>Record to check
+    <select id="restoreScope"><option value="order">This order</option><option value="participant">My contribution to this order</option></select>
+  </label>
+  <button type="button" class="secondary" id="quoteRestore">Check storage</button>
+  <p role="status" id="restoreMessage"></p>
+  <section id="restoreReview" hidden aria-label="Storage-only transaction review">
+    <dl id="restoreTerms" class="protected-terms"></dl>
+    <p class="hint">Review and sign in your Varial Testnet wallet. Nothing is paid to the organizer or supplier.</p>
+    <button type="button" id="confirmRestore">Sign storage recovery</button>
+    <button type="button" class="secondary" id="cancelRestore">Cancel</button>
+  </section>
+</details>
   <p id="protectedReceiptLine" class="terms" hidden><a id="protectedReceipt" target="_blank" rel="noopener noreferrer">View last confirmed transaction ↗</a></p>
   <form id="openProtected" class="terms protected-find" hidden>
     <label>Open a shared protected order<input name="link" type="url" spellcheck="false" required placeholder="Paste the order link"></label>

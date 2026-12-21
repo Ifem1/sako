@@ -5,3 +5,5 @@ web/live.js
 .env*
 .vercel/
 web/protected.js
+
+web/_viewport-*.html

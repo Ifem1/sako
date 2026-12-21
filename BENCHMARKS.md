@@ -1,0 +1,12 @@
+# Observed Testnet runs
+
+These are two signed verification cases, not a performance benchmark, real-money cost estimate, or market study. The cases and assertions are in `scripts/protected-testnet.mjs`. The input ledger numbers, close times, and fees are in [the saved registry](evidence/protected-testnet.json). Run `node scripts/evidence-metrics.mjs` to recalculate.
+
+| Case | Confirmed transactions | Actual charged fees on these Testnet transactions | First to last confirmed ledger |
+|---|---:|---:|---:|
+| One protected payout after three installments and two approval votes | 8 | 0.1800235 test XLM | 35 seconds |
+| One fully funded timeout and two individual refunds | 6 | 0.1760903 test XLM | 140 seconds, including the programmed cutoff |
+
+The one-time code upload was 18.3927633 test XLM and is excluded from both rows. These runs used scripted wallets and a short Testnet cutoff; elapsed time measures ledger close time, not real group behavior, wallet screen latency, or end-to-end user time. Mainnet fees, congestion, and wallet behavior may differ. Sample size is one order per case.
+
+A conventional organizer-controlled collection is a conceptual comparison, not a measured control group. It can be simpler when the organizer already has a trusted system, but refund execution usually depends on the person holding the funds. In Sako’s two tests, contributors authenticated their own refunds; no organizer payout was used. Escrow doesn't verify supplier identity or delivery.

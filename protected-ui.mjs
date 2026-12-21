@@ -1,8 +1,10 @@
+import {prepareProtectedRestore,submitProtectedRestore} from './protected-restore.mjs';
 import freighter from '@stellar/freighter-api';
 import {formatXlm} from './order-read.mjs';
 import {parseXlm,percentage,timeLeft} from './workspace.mjs';
 import {connectTestnetWallet} from './wallet.mjs';
-import {protectedAvailable,getVerifiedOrder,getVerifiedParticipation,parseProtectedFragment,protectedFragment,validateDraft,createProtected,submitProtectedAction,readProtectedReceipt,receiptUrl,createdOrderId,hashProgressNote} from './protected-network.mjs';
+import {newTemporaryTestnetWallet} from './test-wallet.mjs';
+import {protectedAvailable,getVerifiedOrder,getVerifiedParticipation,parseProtectedFragment,protectedFragment,validateDraft,createProtected,submitProtectedAction,readProtectedReceipt,receiptUrl,createdOrderId,hashProgressNote,hashManifest} from './protected-network.mjs';
 
 const bookKey='sako.testnet.protected.saved';
 const pendingKey='sako.testnet.protected.pending';
@@ -35,11 +37,11 @@ function linkEntry(id,fragment,supplier) {return {id,fragment,supplier};}
 function publicPath(path) {return path==='/supplier'?'/supplier':'/protected';}
 
 export async function mountProtected(doc,host,{provider=freighter,configured=protectedAvailable,lookup=getVerifiedOrder,
-    participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt}={}) {
+    participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt,makeTemporaryWallet=newTemporaryTestnetWallet,quoteStorage=prepareProtectedRestore,restoreStorage=submitProtectedRestore}={}) {
   const el=id=>doc.getElementById(id);
   const status=msg=>{el('protectedStatus').textContent=msg;};
   const supplierRoute=host.location.pathname.replace(/\/$/,'')==='/supplier';
-  let current,order,wallet,personal,draft,pending,runBusy=false,loadId=0,allReceipts;
+  let current,order,wallet,personal,draft,pending,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote;
   const thumb=value=>value?value.slice(0,6)+'…'+value.slice(-4):'';
   const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const disabled=msg=>!configured&&(status(msg??'Protected settlement is not configured in this build.'),true);
@@ -110,12 +112,113 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     putStore(host,receiptKey,allReceipts);
     rememberedReceipt();
   }
+  function renderTemporary() {
+    el('temporaryWallet').hidden=!configured;
+    el('temporarySetup').hidden=!!temporary;
+    el('temporaryDetails').hidden=!temporary;
+    el('createTemporaryWallet').disabled=runBusy||!!pending||!el('temporaryConsent').checked||!configured;
+    el('fundTemporaryWallet').disabled=runBusy||!!pending||!temporary||temporary.funded;
+    el('discardTemporaryWallet').disabled=runBusy||!!pending;
+    el('protectedConnect').disabled=runBusy||!!temporary;
+    if (temporary) {
+      el('temporaryAddress').value=temporary.address;
+      el('protectedConnect').textContent='Temporary wallet · '+thumb(temporary.address);
+    } else el('temporaryAddress').value='';
+  }
+  function reviewTemporary(title,message,fields,confirmLabel) {
+    if(finishTemporaryReview) return Promise.resolve(false);
+    const dialog=el('temporaryDialog');
+    const cancel=el('cancelTemporaryReview');
+    const confirm=el('confirmTemporaryReview');
+    const previous=doc.activeElement;
+    el('temporaryReviewHeading').textContent=title;
+    el('temporaryReviewMessage').textContent=message;
+    confirm.textContent=confirmLabel;
+    renderTerms('temporaryReviewDetails',fields);
+    return new Promise(resolve=>{
+      const timer=host.setTimeout(()=>close(false),45000);
+      const close=answer=>{
+        host.clearTimeout(timer);finishTemporaryReview=undefined;
+        if(dialog.open&&typeof dialog.close==='function')dialog.close();
+        else dialog.removeAttribute('open');
+        previous?.focus?.();
+        resolve(answer);
+      };
+      finishTemporaryReview=close;
+      cancel.onclick=()=>close(false);
+      confirm.onclick=()=>close(true);
+      dialog.oncancel=e=>{e.preventDefault();close(false);};
+      dialog.onclose=()=>{if(finishTemporaryReview===close)close(false);};
+      if(typeof dialog.showModal==='function')dialog.showModal();
+      else dialog.setAttribute('open',''); // deterministic DOM test environments
+      cancel.focus();
+    });
+  }
+  function confirmTemporarySignature(info) {
+    const fields=[['Temporary testnet wallet',info.owner],['Maximum network fee',formatXlm(info.fee)+' test XLM']];
+    if(info.orderId)fields.push(['Order contract',info.orderId]);
+    if(info.supplier)fields.push(['Supplier wallet',info.supplier]);
+    if(info.amount!==undefined)fields.push([info.action==='create'?'Group target (not charged now)':'Amount',formatXlm(info.amount)+' test XLM']);
+    return reviewTemporary(info.label,'Only Stellar Testnet will be used. Check the action and maximum fee before signing.',fields,'Sign testnet transaction');
+  }
+  function endTemporary() {
+    if(!temporary)return;
+    temporary.retire();
+    temporary=wallet=personal=undefined;
+    el('temporaryConsent').checked=false;
+    el('temporaryFundingState').textContent='Not funded yet.';
+    el('protectedConnect').textContent='Connect testnet wallet';
+    el('approvalAck').checked=false;
+    renderTemporary();
+    renderActions();
+  }
+  async function withTemporaryApproval(expected,perform) {
+    const session=temporary;
+    if(!session)return perform();
+    session.arm(expected);
+    try{return await perform();}finally{session.disarm();}
+  }
   return await start();
 
   async function start() {
     allReceipts=getStore(host,receiptKey,{});
     loadPending();
     el('protectedConfig').hidden=configured;
+    renderTemporary();
+    el('temporaryConsent').onchange=renderTemporary;
+    el('createTemporaryWallet').onclick=()=>busy(async()=>{
+      if(disabled()||temporary||pending||!el('temporaryConsent').checked)return;
+      if(host.isSecureContext===false)throw Error('Use the HTTPS Sako site to create a temporary wallet.');
+      temporary=makeTemporaryWallet({confirm:confirmTemporarySignature});
+      wallet=undefined;personal=undefined;el('approvalAck').checked=false;
+      renderTemporary();
+      status('Temporary testnet wallet created. Fund it separately when ready. Keep this tab open.');
+      el('fundTemporaryWallet').focus();
+    });
+    el('fundTemporaryWallet').onclick=()=>busy(async()=>{
+      if(!temporary||temporary.funded||pending)return;
+      const session=temporary;
+      el('temporaryFundingState').textContent='Checking this public address with Stellar Testnet…';
+      try{
+        await session.confirmFunding();
+        if(temporary!==session)return;
+        el('temporaryFundingState').textContent='Ready · funded with test XLM. This tab holds the only copy of the signing key.';
+      }catch(error){if(temporary===session)el('temporaryFundingState').textContent='Funding not verified.';throw error;}
+      await connectWallet();
+      await refresh();renderSaved();
+      status('Temporary wallet funded and connected on Stellar Testnet. Nothing was signed.');
+    });
+    el('discardTemporaryWallet').onclick=()=>busy(async()=>{
+      if(!temporary||pending)return;
+      if(!await reviewTemporary('Discard this temporary wallet?', 'You will lose access to this testnet account, its balance, and any refundable contributions. This cannot be undone.',[],'Discard wallet'))return;
+      endTemporary();
+      await refresh();renderSaved();status('Temporary wallet discarded. Public orders remain viewable.');
+    });
+    el('copyTemporaryAddress').onclick=()=>busy(async()=>{
+      if(!temporary)return;
+      try {await host.navigator.clipboard.writeText(temporary.address);status('Public testnet address copied.');}
+      catch{el('temporaryAddress').focus();el('temporaryAddress').select();status('Copy the selected public testnet address.');}
+    });
     el('protectedConnect').onclick=()=>busy(async()=>{await connectWallet();await refresh();renderSaved();status('Wallet connected on Stellar Testnet. Nothing was signed.');});
     el('refreshProtected').onclick=()=>busy(async()=>{await refresh();status('Order refreshed from Stellar Testnet.');});
     el('openProtected').onsubmit=e=>{
@@ -146,7 +249,8 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(draft!==savedDraft||current)throw Error('The open screen changed; review the new order again.');
       if(signer.publicKey()===savedDraft.supplier)throw Error('The organizer and supplier need different testnet wallets.');
       status('Review the new protected order in your wallet.');
-      const result=await create(signer,savedDraft,txOptions('create',null,savedDraft.manifest));
+      const perform=()=>create(signer,savedDraft,txOptions('create',null,savedDraft.manifest));
+      const result=temporary?await withTemporaryApproval({action:'create',...savedDraft,amount:savedDraft.target,digest:await hashManifest(savedDraft.manifest)},perform):await perform();
       await finalize(result);
     });
     el('saveProtected').onclick=()=>{if(current&&order&&save(current,order)){renderSaved();status('Saved in this browser.');}else status('Couldn’t save in this browser. Copy the link instead.');};
@@ -162,6 +266,49 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('approvalAck').onchange=()=>{el('approveProtected').disabled=!el('approvalAck').checked||runBusy||!!pending;};
     el('approveProtected').onclick=()=>{if(el('approvalAck').checked)return act('approve');};
     el('claimProtected').onclick=()=>{if(personal?.paid>0n)return act('refund',personal.paid);};
+    el('quoteRestore').onclick=()=>busy(async()=>{
+      if(!current||pending||disabled())return;
+      const link=current;
+      clearStorageQuote();
+      if(temporary)throw Error('For storage recovery, use a Varial Testnet wallet. The temporary wallet is for ordinary order actions only.');
+      const signer=await connectWallet(true);
+      if(link!==current)throw Error('The open order changed. Open it again before checking storage.');
+      const source=signer.publicKey();
+      const participant=el('restoreScope').value==='participant'?source:undefined;
+      const plan=await quoteStorage({orderId:link.id,source,participant});
+      if(link!==current||source!==wallet?.publicKey())return;
+      const msg=el('restoreMessage');
+      if(plan.kind!=='archive-restore'){
+        msg.textContent=plan.kind==='readable'?'This record is currently readable. No recovery is needed.':
+          plan.kind==='not-recorded'?'No contribution is recorded for this wallet. Nothing needs recovery.':
+          'Stellar couldn’t verify storage status. No transaction was prepared.';
+        return;
+      }
+      storageQuote={plan,link};
+      renderTerms('restoreTerms',[
+        ['Network',plan.network],['Storage scope',plan.entries.join(', ')],
+        ['Maximum requested fee',formatXlm(BigInt(plan.feeStroops))+' test XLM'],
+        ['Quote expires',localTime(plan.expiresAt)],
+      ]);
+      el('restoreReview').hidden=false;
+      msg.textContent='Storage recovery only. Review the scope and fee before signing.';
+      el('confirmRestore').focus();
+    });
+    el('confirmRestore').onclick=()=>busy(async()=>{
+      const reviewed=storageQuote;
+      if(!reviewed||reviewed.link!==current||pending||temporary)return;
+      const signer=await connectWallet(true);
+      if(reviewed!==storageQuote||reviewed.link!==current||reviewed.plan.source!==signer.publicKey())
+        throw Error('The order or wallet changed. Request a fresh storage quote.');
+      const result=await restoreStorage(reviewed.plan,{
+        signer,authorize:async plan=>storageQuote===reviewed&&reviewed.plan===plan&&current===reviewed.link,
+        ...txOptions('restore_storage',reviewed.link.id,reviewed.link.manifest),
+      });
+      clearStorageQuote();
+      await finalize(result);
+    });
+    el('cancelRestore').onclick=()=>{clearStorageQuote();el('restoreMessage').textContent='Storage recovery canceled. Nothing was sent.';};
+    el('restoreScope').onchange=()=>{clearStorageQuote();el('restoreMessage').textContent='';};
     el('checkProtectedPending').onclick=()=>busy(reconcile);
     el('verifyFulfillment').onsubmit=async e=>{
       e.preventDefault();
@@ -174,14 +321,20 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     };
     host.addEventListener('hashchange',()=>load());
     host.addEventListener('focus',()=>{if(!runBusy&&!doc.hidden&&current)refresh().catch(()=>{});});
-    host.addEventListener('pagehide',()=>host.clearInterval(timer));
+    host.addEventListener('pagehide',()=>{host.clearInterval(timer);finishTemporaryReview?.(false);endTemporary();});
     host.addEventListener('pageshow',e=>{if(e.persisted)load();});
     const timer=host.setInterval(()=>{if(!runBusy&&!doc.hidden&&current)refresh().catch(()=>{});},20000);
     await load();
   }
+  function clearStorageQuote(){
+    storageQuote=undefined;
+    el('restoreReview').hidden=true;
+    el('restoreTerms').replaceChildren();
+  }
   async function load({preserveStatus=false}={}) {
     loadId++;
     current=order=personal=draft=undefined;
+    clearStorageQuote();el('storageRecovery').hidden=true;el('restoreMessage').textContent='';
     el('reviewProtected').hidden=el('viewProtected').hidden=el('protectedCopyFallback').hidden=true;
     el('verifiedReference').textContent='';
     el('verifyFulfillment').reset();
@@ -197,13 +350,15 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     try { current=parseProtectedFragment(host.location.hash); }
     catch(err){status(err.message);el('openProtected').hidden=false;return;}
     if(!configured)return;
+    el('storageRecovery').hidden=false;
     try {await refresh();} catch(err){status(err.message);}
   }
   async function connectWallet(expectSame=false) {
     const before=wallet?.publicKey();
-    const signer=await connectTestnetWallet(provider);
-    wallet=signer;el('protectedConnect').textContent='Connected · '+thumb(wallet.publicKey());
-    if(before!==wallet.publicKey()){personal=undefined;el('approvalAck').checked=false;}
+    if(temporary&&!temporary.funded)throw Error('Fund the temporary testnet wallet first. Existing Varial wallets can still connect after you discard it.');
+    const signer=await connectTestnetWallet(temporary?.provider??provider);
+    wallet=signer;el('protectedConnect').textContent=(temporary?'Temporary wallet · ':'Connected · ')+thumb(wallet.publicKey());
+    if(before!==wallet.publicKey()){personal=undefined;el('approvalAck').checked=false;clearStorageQuote();}
     if(expectSame&&before&&before!==wallet.publicKey()){
       renderActions();
       throw Error('Wallet changed. Check the actions for this wallet before signing again.');
@@ -269,9 +424,9 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   }
   async function busy(fn) {
     if(runBusy)return;
-    runBusy=true;el('protectedConnect').disabled=true;renderActions();
+    runBusy=true;renderTemporary();renderActions();
     try{await fn();}catch(err){status(err?.message??'Couldn’t finish this step. Try refreshing.');}
-    finally{runBusy=false;el('protectedConnect').disabled=false;renderActions();}
+    finally{runBusy=false;renderTemporary();renderActions();}
   }
   function txOptions(action, orderId, manifest) {
     return {
@@ -293,7 +448,13 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       const signer=await connectWallet(true);
       if(link!==current)throw Error('The open order changed. Review it before submitting.');
       status('Review this protected '+action.replaceAll('_',' ')+' in your testnet wallet.');
-      const result=await submit(signer,link,action,payload,txOptions(action,link.id,link.manifest));
+      const perform=()=>submit(signer,link,action,payload,txOptions(action,link.id,link.manifest));
+      const expected=temporary?{
+        action,orderId:link.id,supplier:order.supplier,
+        amount:typeof payload==='bigint'?payload:undefined,
+        digest:action==='accept'?await hashManifest(link.manifest):action==='declare_fulfillment'?await hashProgressNote(payload):undefined,
+      }:null;
+      const result=expected?await withTemporaryApproval(expected,perform):await perform();
       if(action==='contribute')el('contributeProtected').reset();
       if(action==='approve')el('approvalAck').checked=false;
       if(action==='declare_fulfillment')el('supplierFulfill').reset();

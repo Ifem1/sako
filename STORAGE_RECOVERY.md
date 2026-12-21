@@ -1,0 +1,16 @@
+# Protected order storage recovery
+
+Sako's contracts use Stellar persistent storage. An on-chain record can leave the active ledger after its lifetime expires, and a plain missing lookup does not establish why. The release candidate never treats a generic missing lookup, a Testnet reset, a preflight failure, or archived state as a verified zero. An authoritative invocation of the pinned contract's `participant` method can report `None` for a genuinely absent record.
+
+## Optional SDK flow
+
+1. Call `prepareProtectedRestore({orderId, source, participant})` with the connected **Stellar Testnet** wallet public key as `source`; omit `participant` to inspect the order itself, or make `participant` the same public key to inspect that wallet's record. This is an unsigned probe.
+2. A `kind: 'archive-restore'` result is a short-lived quote with the payer, order, exact storage labels, fee in stroops, expiry, and unsigned transaction hash. It is not a signed or submitted transaction. If the result is `readable`, `not-recorded`, or `unavailable`, there is no action to sign.
+3. Show the exact quote and ask for a separate confirmation. Use `submitProtectedRestore(plan, {signer, authorize, onPending, onFinal})`; the approval callback must return literal `true` only after the user reviews the fee and approves restoration. The signer must still approve the exact transaction. Restoration is a separate operation and cannot send funds to an order, pay a supplier, or claim a refund. Testnet fees may be charged.
+4. Save the transaction hash through `onPending` before sending. When Stellar confirms it, refresh both the order and participant separately. An uncertain submission must be checked by hash rather than retried automatically.
+
+The SDK handles both older RPC `restorePreamble` notifications and current auto-restore indices. It uses a fresh simulation of the explicit `RestoreFootprint` operation, not a payment call's fee quote. Only ledger keys for the configured version's WASM, this order's instance, and (optionally) the connected wallet's record may be restored; any unverified or extra keys, Mainnet RPC, or a fee above 10 test XLM are rejected. The approved transaction's network, source, body and fee must match the returned signature. Direct single-key signing is supported; custom account/multisig flows are outside this release.
+
+Expected persistent entries may still fail to restore if the RPC and history archive cannot service the request, fee exceeds the safety cap, dependencies are missing, or the Testnet resets. The protocol cannot reconstruct erased Testnet history. A local test verifies TTL maintenance, and deterministic SDK tests exercise legacy and current archive indications, scoped fees, signature checks, and uncertain submission; no genuine archived-entry restoration was signed or recorded for this release. A payment or refund is never silently retried as part of recovery.
+
+Official references: [Stellar storage types](https://developers.stellar.org/docs/build/guides/storage/choosing-the-right-storage), [restore footprint](https://developers.stellar.org/docs/learn/fundamentals/transactions/list-of-operations#restore-footprint), [CAP-0066 archive index specification](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0066.md).

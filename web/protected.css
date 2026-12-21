@@ -24,3 +24,9 @@
  .protected-workspace .order-head {gap:.8rem}
  .protected-workspace .protected-terms {gap:.5rem;grid-template-columns:minmax(5rem,1fr) minmax(0,2fr)}
 }
+
+.temporary-wallet {margin-block:1rem}
+.temporary-wallet :is(button,input) {max-width:100%}
+.temporary-dialog {width:min(38rem,calc(100% - 2rem));max-height:calc(100% - 2rem);overflow:auto;border:1px solid #9f7788;border-radius:1rem;padding:clamp(1rem,3vw,2rem);background:#fff7f7;color:#41202e}
+.temporary-dialog::backdrop {background:#3216219c}
+.temporary-dialog .protected-inline {margin-top:1rem}

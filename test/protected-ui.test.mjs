@@ -119,3 +119,27 @@ test('unknown archived contribution disables claims and has no misleading amount
  assert.equal(e('refundProtected').hidden,true);
  assert.equal(JSON.parse(w.localStorage.getItem('sako.testnet.protected.pending')).hash,'3'.repeat(64));
 });
+
+test('storage recovery is a separate quoted, explicit action; a guest view never restores',async t=>{
+ let quoted=0,signed=0, financial=0;
+ const plan={kind:'archive-restore',network:'Stellar Testnet',orderId:id,source:buyer,
+  entries:['order instance'],feeStroops:'123000',expiresAt:Math.floor(Date.now()/1000)+60};
+ const f=await fixture(t,'/protected'+hash,{provider:provider(buyer),lookup:async()=>{throw Error('Public read is not available');},
+  quoteStorage:async params=>{quoted++;assert.deepEqual(params,{orderId:id,source:buyer,participant:undefined});return plan;},
+  restoreStorage:async (reviewed,opts)=>{
+   assert.equal(reviewed,plan);
+   assert.equal(await opts.authorize(plan),true);
+   signed++; await opts.onPending('3'.repeat(64),plan.expiresAt);return {status:'SUCCESS'};
+  },submit:async()=>{financial++;}});
+ assert.equal(quoted,0);assert.equal(signed,0);
+ assert.equal(f.e('viewProtected').hidden,true);
+ await f.click('quoteRestore');
+ assert.equal(quoted,1);assert.equal(signed,0);
+ assert.match(f.text('restoreTerms'),/0.0123 test XLM/);
+ await f.click('cancelRestore'); await f.click('confirmRestore');
+ assert.equal(signed,0);assert.equal(f.e('restoreReview').hidden,true);
+ await f.click('quoteRestore'); await f.click('confirmRestore');
+ assert.equal(signed,1);assert.equal(financial,0);
+ assert.equal(f.e('protectedPending').hidden,true);
+ assert.match(f.e('protectedReceipt').href,/\/testnet\/tx\/3{64}$/);
+});
