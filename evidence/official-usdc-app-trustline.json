@@ -1,0 +1,19 @@
+{
+  "network": "Stellar Testnet",
+  "address": "GAQD532D4PCM7V46CAAFVULDV3LCH7TJ7Y5FCIYRUW6AIYWHTGB3O3BV",
+  "hash": "b44a16d338fb7e62090c0eec3db41992da8f0375aff189cd6f43f31134d412c5",
+  "receipt": "https://stellar.expert/explorer/testnet/tx/b44a16d338fb7e62090c0eec3db41992da8f0375aff189cd6f43f31134d412c5",
+  "ledger": 6371748,
+  "fee": "100",
+  "before": {
+    "status": "missing",
+    "ledger": 6371747
+  },
+  "after": {
+    "status": "authorized",
+    "ledger": 6371748,
+    "balance": "0",
+    "spendable": "0",
+    "receivable": "10000000000000"
+  }
+}

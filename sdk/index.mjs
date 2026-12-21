@@ -1,8 +1,10 @@
 /** Sako V2 Testnet SDK. No wallet is created or funded by importing it. */
 import {Address, Networks, TransactionBuilder, scValToNative} from '@stellar/stellar-sdk';
-import {readProtectedReceipt,createProtected,submitProtectedAction} from '../protected-network.mjs';
+import {readProtectedReceipt,createProtected,submitProtectedAction,addOfficialUsdcTrustline} from '../protected-network.mjs';
 import {submitProtectedRestore} from '../protected-restore.mjs';
 import {protectedWasmHash} from '../protected-code.mjs';
+import { USDC_PUBLIC_ENABLED, USDC_V3_WASM_HASH, USDC_TESTNET_ISSUER, USDC_TESTNET_SAC, readTestnetUsdc } from '../protected-assets.mjs';
+import {server} from '../network.mjs';
 import {wasmHash as immediateWasmHash} from '../contract-hash.mjs';
 export {
   createdOrderId, getVerifiedOrder as verifyQuote,
@@ -18,11 +20,15 @@ function persisted(options) {
 }
 export async function createOrder(signer,draft,options) {return createProtected(signer,draft,persisted(options));}
 export async function submitOrderAction(signer,link,action,payload,options) {return submitProtectedAction(signer,link,action,payload,persisted(options));}
+export async function readOfficialUsdcTrustline(address) {return readTestnetUsdc(address,{rpcServer:server});}
+export async function createOfficialUsdcTrustline(signer,options) {return addOfficialUsdcTrustline(signer,persisted(options));}
 export async function restoreStorage(plan,options) {return submitProtectedRestore(plan,persisted(options));}
 
 export const release = Object.freeze({
   network:'Stellar Testnet', networkPassphrase:Networks.TESTNET,
   asset:'XLM', decimals:7, immediateWasmHash, protectedWasmHash,
+  protectedAssets:Object.freeze(USDC_PUBLIC_ENABLED?['XLM','USDC']:['XLM']),
+  ...(USDC_PUBLIC_ENABLED?{officialUsdc:Object.freeze({issuer:USDC_TESTNET_ISSUER,sac:USDC_TESTNET_SAC,wasmHash:USDC_V3_WASM_HASH})}:{}),
 });
 const binaryHex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
 

@@ -12,7 +12,12 @@ export function createOrder(signer:ProtectedSigner,draft:ProtectedDraft,options:
 export function submitOrderAction(signer:ProtectedSigner,link:ProtectedLink,action:'accept'|'approve',payload:undefined,options:PersistedOptions):Promise<rpc.Api.GetSuccessfulTransactionResponse>;
 export function submitOrderAction(signer:ProtectedSigner,link:ProtectedLink,action:'contribute'|'refund',payload:bigint,options:PersistedOptions):Promise<rpc.Api.GetSuccessfulTransactionResponse>;
 export function submitOrderAction(signer:ProtectedSigner,link:ProtectedLink,action:'declare_fulfillment',payload:string,options:PersistedOptions):Promise<rpc.Api.GetSuccessfulTransactionResponse>;
-export const release:Readonly<{network:'Stellar Testnet';networkPassphrase:string;asset:'XLM';decimals:7;immediateWasmHash:string;protectedWasmHash:string}>;
+export type UsdcTrustline =
+ | {status:'missing';ledger:number}
+ | {status:'authorized'|'unauthorized';ledger:number;balance:bigint;spendable:bigint;receivable:bigint};
+export function readOfficialUsdcTrustline(address:string):Promise<UsdcTrustline>;
+export function createOfficialUsdcTrustline(signer:ProtectedSigner,options:PersistedOptions):Promise<rpc.Api.GetSuccessfulTransactionResponse>;
+export const release:Readonly<{network:'Stellar Testnet';networkPassphrase:string;asset:'XLM';decimals:7;immediateWasmHash:string;protectedWasmHash:string;protectedAssets:readonly ('XLM'|'USDC')[];officialUsdc?:Readonly<{issuer:string;sac:string;wasmHash:string}>}>;
 export interface RestorePlan {
  readonly kind:'archive-restore';
  readonly network:'Stellar Testnet';

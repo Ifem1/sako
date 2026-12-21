@@ -1,6 +1,6 @@
 # Sako continuation
 
-Sako has an XLM-only Stellar Testnet release at [sako-group-orders.vercel.app](https://sako-group-orders.vercel.app/). Use `main` for public source and check the current Vercel production alias for the deployed revision. A docs-only change can lead production without changing the runtime. Never turn on mainnet or ask for existing wallet secrets.
+Sako runs on Stellar Testnet at [sako-group-orders.vercel.app](https://sako-group-orders.vercel.app/). Use `main` for public source and check the current Vercel production alias for the deployed revision. A docs-only change can lead production without changing the runtime. Never turn on mainnet or ask for existing wallet secrets.
 
 ## Known verified baseline
 
@@ -25,6 +25,6 @@ See [STORAGE_RECOVERY.md](STORAGE_RECOVERY.md) for the separate, opt-in local ar
 
 ## Release boundaries
 
-- Keep the isolated `sako-usdc-v3-lab` out of production until official USDC trustlines, signed settlement and signed refunds reconcile independently. Do not replace the official asset with a lookalike.
+- The supported V3 asset is only official Circle Testnet USDC. Keep any future asset out until trustlines, signed settlement and signed refunds reconcile independently. Do not replace the official asset with a lookalike.
 - Age and refresh the documentation using current on-chain and CI evidence. Use [ACCEPTANCE.md](ACCEPTANCE.md) for what is verified, partial, blocked, or deferred, not the wording from prior prototypes.
 - Use the public judge workspace and the matching final recording or storyboard. Do not use an older demo as proof of features that appeared later. Build preparation does not grant authorization to upload externally or submit the contest entry.

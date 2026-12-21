@@ -19,3 +19,7 @@ The optional encrypted vault uses browser Web Crypto and is limited to Testnet. 
 ## Production web boundaries
 
 The deployment policy disallows inline scripts and limits connections to first-party Stellar Testnet endpoints. It sets MIME sniffing, referrer, framing and browser feature restrictions. Public wallet discovery verifies the hash of each recognized Testnet envelope and the pinned contract code; incomplete history remains explicitly incomplete. A public address entered for discovery goes to the official Testnet endpoints only after the user starts the read. The address alone does not authenticate a user or grant access to signing.
+
+## V3 Testnet asset trust boundaries
+
+The V3 constructor is bound to the Testnet network ID and exactly the native XLM or canonical Circle USDC asset contract. Sako selects native XLM via its preserved V2 path and uses V3 only for official USDC. Manifest version and asset are committed. The reviewed trustline matches the pinned issuer, exact Classic operation and account; changing it after review is rejected. Transfers use seven-decimal integers. Trustline availability, balance and headroom checks are preflights, not promises that the issuer or account will remain available until settlement. A failed token transfer must roll back in full. The app does not provide V3 archival restoration or any form of backing, redeemability or delivery assurance.

@@ -1,7 +1,7 @@
 name: Verify Sako
 on:
   push:
-    branches: [main, protected-settlement, final-completion, final-submission-candidate]
+    branches: [main, protected-settlement, final-completion, final-submission-candidate, final-usdc-qa]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -44,3 +44,17 @@ jobs:
           cp -r contract/Cargo.toml contract/Cargo.lock contract/src "$test_source/"
           cargo +1.90.0 update --manifest-path "$test_source/Cargo.toml" -p ed25519-dalek@3.0.0 --precise 2.2.0
           cargo +1.90.0 test --locked --manifest-path "$test_source/Cargo.toml"
+
+  soroban_usdc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.90.0 --profile minimal --target wasm32v1-none
+      - name: Test and reproduce the official Testnet asset contract
+        run: |
+          cargo +1.90.0 test --locked --manifest-path contract-v3/Cargo.toml
+          ./contract-v3/build-wasm.sh
+          echo "e7dfa19cf59d8e3cbce74e11c26bbbace523e325581c5ed79a961a511ef625c4  contract-v3/target/wasm32v1-none/release/sako_protected_assets.wasm" | sha256sum -c -

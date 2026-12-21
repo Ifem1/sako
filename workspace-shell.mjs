@@ -1,8 +1,12 @@
 import {Keypair, StrKey, xdr} from '@stellar/stellar-sdk';
 import {discoverWalletOrders} from './wallet-discovery.mjs';
 import {server} from './network.mjs';
+import {USDC_PUBLIC_ENABLED, readTestnetUsdc} from './protected-assets.mjs';
 import {formatXlm} from './order-read.mjs';
+
 import {getVerifiedOrder, getVerifiedParticipation, parseProtectedFragment, protectedFragment, receiptUrl} from './protected-network.mjs';
+
+const amountLabel=(value,asset)=>formatXlm(value)+' test '+(asset==='USDC'?'USDC':'XLM');
 
 const books = {
   links: 'sako.testnet.protected.saved',
@@ -134,7 +138,7 @@ export function mountProtectedDashboard(doc,host,{orderLookup=getVerifiedOrder}=
           const target=list.querySelector('[data-order="'+row.id+'"] .route-meta');
           if(!target)return;
           if(order&&typeof order.funded==='bigint'&&typeof order.target==='bigint'&&Object.hasOwn(states,order.status)) {
-            target.textContent=states[order.status]+' · '+formatXlm(order.funded)+' / '+formatXlm(order.target)+' test XLM funded';
+            target.textContent=states[order.status]+' · '+formatXlm(order.funded)+' / '+amountLabel(order.target,order.asset)+' funded';
             verified++;
           } else target.textContent='Status unavailable · open the order for details.';
         }));
@@ -214,20 +218,21 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
           const order=mode==='history'?contracts.get(row.id):row;
           const saved=titles.get(row.id);
           const name=(order.kind==='protected'?'Protected':'Standard')+' order '+row.id.slice(0,8)+'…';
+          const asset=order.asset??'XLM';
           if(mode==='history'){
             item.append(make('strong',row.action),p(name+' · Stellar ledger '+row.ledger+
-              (row.amount!==undefined?' · '+formatXlm(row.amount)+' test XLM':''),'route-meta'),
+              (row.amount!==undefined?' · '+amountLabel(row.amount,asset):''),'route-meta'),
               a('Verify confirmed receipt ↗',receiptUrl(row.hash),true));
           } else {
             let detail=name+' · '+row.roles.join(', ');
             if(row.kind==='protected'&&row.current?.status&&Object.hasOwn(states,row.current.status))
-              detail+=' · '+states[row.current.status]+' · '+formatXlm(row.current.funded)+' / '+formatXlm(row.current.target)+' test XLM funded';
+              detail+=' · '+states[row.current.status]+' · '+formatXlm(row.current.funded)+' / '+amountLabel(row.current.target,asset)+' funded';
             else if(row.current?.paid===true)detail+=' · Paid to supplier';
             else if(!row.current)detail+=' · Current order state unavailable';
             item.append(make('strong',saved?.manifest.title??name),p(detail,'route-meta'));
-            if(row.observedInstallments>0n)item.append(p(formatXlm(row.observedInstallments)+' test XLM contributed in this history sample.','route-meta'));
+            if(row.observedInstallments>0n)item.append(p(amountLabel(row.observedInstallments,asset)+' contributed in this history sample.','route-meta'));
             if(mode==='refunds'){
-              if(typeof row.claimable==='bigint')item.append(p(formatXlm(row.claimable)+' test XLM currently claimable for this address.','route-meta'));
+              if(typeof row.claimable==='bigint')item.append(p(amountLabel(row.claimable,asset)+' currently claimable for this address.','route-meta'));
               else if(row.kind==='standard')item.append(p('Use the original Standard invite to check the current claim.','route-meta'));
               else if(row.current?.status==='Refundable')item.append(p('Refund amount unavailable. Check again through the original invite.','route-meta'));
             }
@@ -276,8 +281,15 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
       account.run.disabled=true;source.setAttribute('aria-busy','true');source.textContent='Checking Stellar Testnet…';
       try {
         const result=await accountLookup(address);
+        let usdcDisplay='';
+        if(result.exists&&USDC_PUBLIC_ENABLED){
+          try{const credit=await readTestnetUsdc(address,{rpcServer:server});
+            usdcDisplay=credit.status==='authorized'?' Official '+amountLabel(credit.balance,'USDC')+'; '+amountLabel(credit.spendable,'USDC')+' spendable. ':
+              credit.status==='missing'?' No official Circle Testnet USDC trustline. ':' The official Testnet USDC trustline is not authorized. ';
+          }catch{usdcDisplay=' Official Testnet USDC balance unavailable. ';}
+        }
         maybeRemember(address);
-        source.replaceChildren(doc.createTextNode(result.exists?'Public Testnet balance: '+result.balance+' test XLM. ':'No funded Testnet account was found for this address.'));
+        source.replaceChildren(doc.createTextNode(result.exists?'Public Testnet balance: '+result.balance+' test XLM. '+usdcDisplay:'No funded Testnet account was found for this address.'));
         if(result.exists)source.append(a('Verify on Stellar Explorer ↗', result.explorer,true));
       } catch (error) { source.textContent=error.message; }
       finally { account.run.disabled=false;source.setAttribute('aria-busy','false'); }
@@ -308,7 +320,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
         if(verified.status==='Refundable') {
           const participation=await participantLookup(order.row.id,key);
           message=participation.paid>0n?
-            formatXlm(participation.paid)+' test XLM available to claim for this address.':
+            amountLabel(participation.paid,verified.asset)+' available to claim for this address.':
             'There is no refundable contribution for this address. It may have already been claimed.';
         } else message+=' · No refund available in this state.';
         maybeRemember(key);
@@ -351,7 +363,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
   } else {
     const questions=[
       ['What happens when a protected order is fully funded?','Nothing is paid yet. The supplier declares fulfillment, then contributors holding more than half the funding target must approve.'],
-      ['What happens if a deadline is missed?','If the order is not fully funded by the funding deadline, or settlement is not approved by the final deadline, each contributor can claim their own remaining test XLM. The refund is not sent automatically.'],
+      ['What happens if a deadline is missed?','If the order is not fully funded by the funding deadline, or settlement is not approved by the final deadline, each contributor can claim the remaining amount in the original Testnet asset. The refund is not sent automatically.'],
       ['Do I need to install a wallet?','Not to read, follow an invite, use the simulation, or inspect receipts. To sign a live testnet action, use a supported testnet wallet or the temporary option on the protected order page.'],
       ['Does Sako verify physical delivery?','No. Contributors verify fulfillment before they approve. A supplier reference can confirm that it matches what was recorded, not whether delivery actually happened.'],
       ['What if Stellar Testnet was reset or archived?','An old receipt or record may be unavailable. Retry in the order view; if storage recovery is offered, review it separately. Don’t send real money to this testnet.'],

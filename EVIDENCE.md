@@ -44,3 +44,11 @@ The [reproducible CLI example](examples/restore-wallet-testnet.mjs) generates a 
 ## Fresh SDK-driven lifecycle cases
 
 The public [SDK evidence packet](evidence/SDK_LIFECYCLE.md) and its three journals record fresh protected payout, underfunded deadline refunds, and fully funded approval-deadline refunds. The payout case includes repeated installments from one contributor, two contributors approving, and the funds remaining held at full funding. Amounts, participants, fees, pending hashes, and terminal balances are kept in the public journals without keys. The invalid supplier was rejected by a live contract simulation, not broadcast as a failed signed transaction.
+
+## Official Testnet USDC (V3)
+
+The official Circle credit, explicit trustline, [1 test USDC protected payout](https://stellar.expert/explorer/testnet/tx/13e7d29951f3fd125a0182d6ab2bfb70ce098991daa5a3d0b51ca5f4e2b751bf) and [0.2](https://stellar.expert/explorer/testnet/tx/5bf4dfaee0d59ba37612551e74d572c2c3dc6cbb50ae277eea928c7e153910c8) and [0.3](https://stellar.expert/explorer/testnet/tx/0bfce6c54ecd577ea4dd8b91e00e8b9a2a2fa7c8e74b13238db0bcc68d1695e6) test USDC refunds from a separate cutoff order were verified with the pinned V3 contract, full balance reconciliation and the official Stellar Asset Contract. See [asset identity, history and instructions](USDC_PREVIEW.md) and the [public receipt registry](evidence/official-usdc-testnet.json). The first faucet acknowledgment and preflight-congested pilot are not counted as terminal proof.
+
+```sh
+node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json --official-usdc
+```

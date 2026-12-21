@@ -18,7 +18,7 @@ cargo +1.90.0 test --locked --manifest-path contract-v2/Cargo.toml
 node scripts/verify-protected-evidence.mjs evidence/protected-testnet.json
 ```
 
-The expected protected contract hash is `728c1b82d37f9e129d299e35690257c266d8fa25e912b8f83348f03ed24be276`. This differs from the historical immediate-settlement contract hash. The two versions have separate routes and source. The protected build uses bounded renewals on writes; persistent entries can still archive. The UI does not claim an unavailable archived contribution is zero. The optional [storage recovery review](STORAGE_RECOVERY.md) signs a separate Testnet storage-only transaction through Varial. It was tested against controlled archive responses; real archived entries were not restored in verification. No USDC, early withdrawal, arbitration, real-money support or verified native-wallet popup is claimed.
+The expected protected contract hash is `728c1b82d37f9e129d299e35690257c266d8fa25e912b8f83348f03ed24be276`. This differs from the historical immediate-settlement contract hash. The two versions have separate routes and source. The protected build uses bounded renewals on writes; persistent entries can still archive. The UI does not claim an unavailable archived contribution is zero. The optional [storage recovery review](STORAGE_RECOVERY.md) signs a separate Testnet storage-only transaction through Varial. It was tested against controlled archive responses; real archived entries were not restored in verification. No early withdrawal, arbitration, real-money support or verified native-wallet popup is claimed.
 
 ## 60-second judge walkthrough (no wallet)
 
@@ -28,7 +28,7 @@ Start at [For judges](https://sako-group-orders.vercel.app/judge). The demo uses
 2. **Check the protected payout (historical Testnet evidence).** Click **Open the verified order**. The [final installment hit 10 test XLM and left the funds held](https://stellar.expert/explorer/testnet/tx/d1de97598092bdad257e20f2402f14c031890ecf84e47d22640d73204146039c). After the supplier declared fulfillment, [contributor approval released exactly 10 test XLM](https://stellar.expert/explorer/testnet/tx/0417997960290310985301caec6560d0675d3fc56d3c0a99abe23280ce0da500) to the named supplier.
 3. **Check the timeout (a separate historical Testnet order).** Click **Open the refunded order**. This order was fully funded but missed the approval deadline; each contributor claimed their own share: [2 test XLM](https://stellar.expert/explorer/testnet/tx/c4b76b6b2a2be99fbbac85e07bf23064ba74dba9691780ebb78c12c034e9c11d) and [3 test XLM](https://stellar.expert/explorer/testnet/tx/49febeff21f7badb91fe764e54d32d0db4d26cdfa8d981e1c3d7d8648a154268).
 
-**Try a fresh Testnet order:** open [Protected](https://sako-group-orders.vercel.app/protected) and use a temporary or encrypted saved Testnet wallet. Free test XLM only.
+**Try a fresh Testnet order:** open [Protected](https://sako-group-orders.vercel.app/protected) and use a temporary or encrypted saved Testnet wallet. Free test XLM is needed for fees and reserves. Select XLM or official Testnet USDC on a protected order; follow the separate trustline/faucet steps for USDC. [USDC guide and verified receipts](USDC_PREVIEW.md).
 
 ## What works on Stellar
 
@@ -53,8 +53,7 @@ Requires Node.js 22 or newer.
 ```sh
 npm ci
 npm test
-npm run build
-npx --yes serve -s web
+npm run demo
 ```
 
 Run `SAKO_TESTNET_READ=1 npm test` to include a live Testnet read. Sako never asks for an existing recovery phrase.

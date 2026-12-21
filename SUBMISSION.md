@@ -16,7 +16,7 @@ Soroban enforces the payment destination, funding target, deadlines, approval we
 
 ## Entry checklist
 
-- Official event: [DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). Previously verified cutoff: **December 29, 2026 at 20:00 UTC / 21:00 WAT**. Confirm the signed-in form’s current fields before sending; published rules and the submission form are different surfaces.
+- Official event: [DoraHacks](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). Official cutoff: **December 29, 2026 at 20:00 UTC / 21:00 WAT**. The organizer’s public requirements are an open-source repository with a clear README, verifiable Stellar deployment, and run instructions or a live link. A demo video is optional.
 - Attach the public repo, public app and ledger proof. [Architecture](ARCHITECTURE.md), [security scope](SECURITY.md) and [SDK](SDK.md) are public.
-- [Final-release recording storyboard](DEMO_STORYBOARD.md). Attach the actual final video only after it is recorded, reviewed and reachable from a signed-out browser. Do not substitute an outdated MP4 or claim one was uploaded.
+- [Final-release recording storyboard](DEMO_STORYBOARD.md). If including a video, attach it only after it is recorded, reviewed and reachable from a signed-out browser. Do not substitute an outdated MP4 or claim one was uploaded.
 - Preparing this packet is not submission.

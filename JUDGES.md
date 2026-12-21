@@ -10,3 +10,5 @@ This Testnet release keeps the original Sako workflow and adds protected payment
 4. **Run the evidence verifier.** It checks the receipt envelopes, contract code identity, caller, exact manifest and token transfer events via public Testnet RPC, without a wallet or keys. A live RPC may prune history or the Testnet may reset.
 
 To run a fresh protected order, use a disposable Varial Testnet account or choose **Try without a wallet extension** inside the protected workspace. Explicitly request free test XLM, keep the tab open, and use a different tab and separate wallet for each role. A temporary key is erased on reload or close and has no recovery. The organizer, supplier and buyers are different roles. The same supplier account cannot directly approve its own payout. Use small test XLM amounts; do not send real money. Statements about real delivery are outside what Sako verifies.
+
+Protected USDC has separate [issuer, trustline and historical Testnet proof](USDC_PREVIEW.md).

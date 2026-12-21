@@ -112,3 +112,24 @@ test('fresh browser history performs no automatic lookup and ignores stale looku
   assert.equal(win.localStorage.length,0);
   win.close();
 });
+
+test('verified mixed-asset actions display each original asset without summing USDC as XLM',async()=>{
+  const otherId=StrKey.encodeContract(Buffer.alloc(32,89));
+  const result=await discoverWalletOrders(actor,{
+    fetcher:async()=>ok([pay(2_000_000n,actor,id),pay(3_000_000n,actor,otherId)]),
+    verifyContract:async candidate=>candidate===id?'protected':'protected-usdc',
+    includeCurrent:false,
+  });
+  assert.deepEqual(result.orders.map(row=>row.asset),['XLM','USDC']);
+  const dom=new JSDOM(html,{url:'https://sako-group-orders.vercel.app/history'});
+  try {
+    mountWorkspace(dom.window.document,dom.window,{discoveryLookup:async()=>result});
+    const form=dom.window.document.querySelector('form');
+    form.querySelector('input').value=actor;
+    await form.onsubmit({preventDefault(){}});
+    const body=dom.window.document.body.textContent;
+    assert.match(body,/0\.2 test XLM/);
+    assert.match(body,/0\.3 test USDC/);
+    assert.doesNotMatch(body,/0\.3 test XLM|0\.5 test XLM/);
+  } finally {dom.window.close();}
+});

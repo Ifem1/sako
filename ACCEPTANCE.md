@@ -18,7 +18,7 @@ Historical baseline: `68c9164547de7ff1f079dd66c09cb9906157b446`. Protected settl
 | S12 | P1 | Evidence reproducible without trust in a screenshot or demo | Run read-only verifier and compare every transaction, invocation and native transfer | 17 independent ledger checks passed |
 | S13 | P1 | Prototype limitations and role assumptions clear | README, threat-model review, guest walkthrough | Documented; not an independent audit |
 | S14 | P1 | Demo, READMEs, submission describe the same release | Verify before merging/submitting; no stale demo/claims | Exact-release pitch and storyboard are available; final MP4 not verified. |
-| S15 | P1 | Optional stablecoin is verified, not an arbitrary lookalike | Confirm official Testnet issuer, faucet, trustline, and signed proof first | Official Testnet asset exists; not in this XLM release; do not promise |
+| S15 | P1 | Optional stablecoin is verified, not an arbitrary lookalike | Confirm official Testnet issuer, faucet, trustline, and signed proof first | Official Circle Testnet asset verified with a signed V3 payout and separate signed refunds. |
 | S16 | P1 | Deterministic checks run in CI | GitHub Actions Node and Rust locked test/build | Pinned GitHub Actions and hosted CI passed on the production baseline; inspect the exact current revision for each release. |
 | S17 | P1 | Judge can independently reproduce product checks | Install/build instructions and standalone evidence utility | V2 evidence and read commands reproduced locally |
 | S18 | P1 | Measure product behavior transparently | Compare observed test outcomes versus explicit simulated baseline, no adoption claims | Two Testnet cases with fee and ledger-time totals in BENCHMARKS.md; no real-world benchmark |
@@ -36,7 +36,7 @@ The following gates cover the current completion brief. “Verified” applies o
 | F03 Encrypted persistent wallet, lock/reload/backup | P0 | Verified | Hosted Chrome reloaded and unlocked the same address; separate encrypted backup restoration then signed a genuine fee-only quote. See [evidence](EVIDENCE.md). |
 | F04 Varial interactive popup | P0 | Blocked | Cloud Chrome cannot install the official extension; maintained no-extension path is verified. Confirm in extension-capable Chrome separately; no claim of popup verification. |
 | F05 Public address inspection | P0 | Verified | Read-only lookup used public Stellar RPC; no signing authority and no automatic lookup. |
-| F06 Official Testnet USDC and trustlines | P0 | Blocked | V3 passed 17 local tests and an official trustline was authorized on Testnet. Circle showed success but Horizon and Soroban both reported zero credited USDC. XLM only until both official-asset scenarios reconcile. |
+| F06 Official Testnet USDC and trustlines | P0 | Verified | V3 passed 17 local tests; official faucet credit, scoped trustline, exact 1-USDC payout and two separate timeout refunds reconciled. [Evidence and issuer](USDC_PREVIEW.md). |
 | F07 Genuine archival restore | P0 | Blocked | Pinned fixtures and the new disposable instance still have live TTLs. Controlled SDK restoration and exact-code local recovery are separate. Recheck an actually expired disposable entry, without touching judge fixtures. |
 | F08 Storage-only scope and quote | P0 | Verified | Verbose key binding, exact fee cap, and explicit authorization tested; no settlement or refund is included. |
 | F09 V1/V2 preservation and payout/refunds | P0 | Verified | [Accepted XLM flows](EVIDENCE.md), original contract unchanged, independent ledger verifier passed. |

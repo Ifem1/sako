@@ -1,4 +1,5 @@
-import {Address, hash, StrKey, TransactionBuilder, xdr} from '@stellar/stellar-sdk';
+import {Address, hash, StrKey, TransactionBuilder, scValToNative, xdr} from '@stellar/stellar-sdk';
+import {USDC_PUBLIC_ENABLED, USDC_V3_WASM_HASH, USDC_TESTNET_SAC} from './protected-assets.mjs';
 import {wasmHash} from './contract-hash.mjs';
 import {protectedWasmHash} from './protected-code.mjs';
 import {network, server} from './network.mjs';
@@ -9,7 +10,7 @@ export const PAGE_SIZE=30;
 export const MAX_DISCOVERY_PAGES=2;
 export const MAX_DISCOVERY_CONTRACTS=10;
 const horizon='https://horizon-testnet.stellar.org';
-const hashes=new Map([[wasmHash,'standard'],[protectedWasmHash,'protected']]);
+const hashes=new Map([[wasmHash,'standard'],[protectedWasmHash,'protected'],...(USDC_PUBLIC_ENABLED?[[USDC_V3_WASM_HASH,'protected-usdc']]:[])]);
 const methods={
   contribute:'Contribution', refund:'Refund claim',
   accept:'Supplier acceptance', declare_fulfillment:'Fulfillment declaration', approve:'Contributor approval',
@@ -84,7 +85,12 @@ async function pinnedContract(id,rpcServer) {
   const entry=await rpcServer.getContractData(id,xdr.ScVal.scvLedgerKeyContractInstance());
   const code=entry.val.contractData().val().instance().executable();
   if(code.switch()!==xdr.ContractExecutableType.contractExecutableWasm())return null;
-  return orderType(hex(code.wasmHash()))??null;
+  const kind=orderType(hex(code.wasmHash()));
+  if(kind==='protected-usdc'){
+    const state=entry.val.contractData().val().instance().storage()??[];
+    if(!state.some(row=>scValToNative(row.val())?.token===USDC_TESTNET_SAC))return null;
+  }
+  return kind??null;
 }
 const issueFor=error=>error?.message?.startsWith('Stellar')||error?.message?.startsWith('No public')?error.message:'Stellar’s public Testnet history request could not be completed. Try again.';
 async function workers(input,count,fn) {
@@ -120,18 +126,20 @@ export async function discoverWalletOrders(address,{fetcher=globalThis.fetch,rpc
     let kind;
     try { kind=await verifyContract(id,rpcServer); }
     catch { unavailable++; return; } // Missing/archived/RPC failure is not a verified balance or identity.
-    if(kind!=='standard'&&kind!=='protected')return;
+    if(kind!=='standard'&&kind!=='protected'&&kind!=='protected-usdc')return;
+    const symbol=kind==='protected-usdc'?'USDC':'XLM';
+    const protectedKind=kind!=='standard';
     const activity=actions.filter(row=>row.id===id&&(!row.declaredKind||row.declaredKind===kind)&&
-      (kind==='protected'||!protectedOnly.has(row.method)));
+      (protectedKind||!protectedOnly.has(row.method)));
     if(!activity.length)return;
-    const order={id,kind,roles:[...new Set(activity.map(row=>row.method==='create'?'Organizer':
+    const order={id,kind:protectedKind?'protected':'standard',asset:symbol,roles:[...new Set(activity.map(row=>row.method==='create'?'Organizer':
       row.method==='accept'||row.method==='declare_fulfillment'?'Supplier':'Contributor'))],confirmedActions:activity,
       observedInstallments:activity.reduce((sum,row)=>sum+(row.amount??0n),0n)};
     orders.set(id,order);
     if(!includeCurrent)return;
     try {
-      order.current=kind==='protected'?await protectedRead(id,{rpcServer}):await standardRead(id,rpcServer);
-      if(kind==='protected'&&order.current.status==='Refundable'&&order.roles.includes('Contributor')){
+      order.current=protectedKind?await protectedRead(id,{rpcServer,...(symbol==='USDC'?{discoverUsdc:true}:{})}):await standardRead(id,rpcServer);
+      if(protectedKind&&order.current.status==='Refundable'&&order.roles.includes('Contributor')){
         try {order.claimable=(await participantRead(id,address,{rpcServer})).paid;}
         catch {order.claimable=undefined;}
       }

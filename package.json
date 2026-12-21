@@ -2,7 +2,8 @@
   "private": true,
   "scripts": {
     "build": "esbuild live.mjs --bundle --minify --platform=browser --outfile=web/live.js && esbuild protected-ui.mjs --bundle --minify --platform=browser --outfile=web/protected.js && esbuild workspace-shell.mjs --bundle --minify --platform=browser --outfile=web/workspace-shell.js",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "demo": "npm run build && node scripts/serve-demo.mjs"
   },
   "dependencies": {
     "@stellar/freighter-api": "6.0.2",

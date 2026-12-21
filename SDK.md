@@ -29,3 +29,7 @@ node examples/verify-sdk-lifecycle-testnet.mjs ./sako-testnet-settlement/public-
 ```
 
 Use `funding-timeout` or `fulfillment-timeout` instead of `settlement` to test the refund path. Each takes a few minutes because it waits for Stellar ledger time to pass the deadline. The journal includes the deployed order ID/version, explorer links, verified call order and amounts, exact fee stroops, live account-balance snapshots, and reconciliation. It also labels SDK authorization refusals separately; these are not claimed to be failed on-chain transactions. The independent reader rereads the public envelopes, fees, asset events and terminal order state within the provider's retention window.
+
+## Official USDC
+
+Use `readOfficialUsdcTrustline(address)` for a public balance and `createOfficialUsdcTrustline(signer, {onPending})` for the exact official trustline only after the user reviews the fee and reserve. It never modifies an existing trustline or funds the wallet. The protected SDK accepts an explicit V3 manifest with `asset: "USDC"`. The digest includes the asset and the V3 code hash pins the official Circle Stellar Testnet issuer/SAC. Use seven-decimal integer asset units just as for XLM stroops; never add amounts across assets. Fees remain native test XLM. See [official asset setup and receipts](USDC_PREVIEW.md). Native XLM remains the default, and the optional archive recovery API is still V2-only.
