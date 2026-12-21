@@ -7,3 +7,4 @@ web/live.js
 web/protected.js
 
 web/_viewport-*.html
+web/workspace-shell.js

@@ -1,0 +1,262 @@
+import {StrKey} from '@stellar/stellar-sdk';
+import {formatXlm} from './order-read.mjs';
+import {getVerifiedOrder, getVerifiedParticipation, parseProtectedFragment, protectedFragment, receiptUrl} from './protected-network.mjs';
+
+const books = {
+  links: 'sako.testnet.protected.saved',
+  receipts: 'sako.testnet.protected.receipts',
+  inspectedAddress: 'sako.workspace.publicAddress',
+  remember: 'sako.workspace.rememberPublicAddress',
+};
+const txHash = /^[a-fA-F0-9]{64}$/;
+const liveOrigin = 'https://sako-group-orders.vercel.app';
+const isPublicKey = value => typeof value === 'string' && StrKey.isValidEd25519PublicKey(value);
+const get = (host,key) => { try { return host.localStorage.getItem(key); } catch { return null; } };
+const set = (host,key,value) => { try { host.localStorage.setItem(key,value); return true; } catch { return false; } };
+const remove = (host,key) => { try { host.localStorage.removeItem(key); return true; } catch { return false; } };
+const read = (host,key) => { try { return JSON.parse(get(host,key)); } catch { return null; } };
+const prefsRemember = host => get(host,books.remember)==='1';
+const savedAddress = host => { const value=get(host,books.inspectedAddress); return prefsRemember(host)&&isPublicKey(value)?value:''; };
+const hrefFor = (row, supplier=false) => (supplier?'/supplier':'/protected')+protectedFragment(row);
+const familiarActions = {
+  create:'Order created', accept:'Supplier accepted', contribute:'Contribution recorded',
+  fulfill:'Fulfillment declared', approve:'Approval or payout', refund:'Refund recorded',
+};
+const states = {
+  AwaitingAcceptance:'Waiting for supplier acceptance', Collecting:'Collecting',
+  Funded:'Fully funded · funds held', Fulfilled:'Awaiting group approval',
+  Settled:'Paid to supplier', Refundable:'Refund window open',
+};
+
+export function protectedLinks(host) {
+  const entries=read(host,books.links);
+  if (!Array.isArray(entries)) return [];
+  const seen=new Set();
+  return entries.slice(0,30).flatMap(entry=>{
+    try {
+      const parsed=parseProtectedFragment(entry.fragment);
+      if (parsed.id!==entry.id || seen.has(parsed.id)) return [];
+      seen.add(parsed.id);
+      return [parsed];
+    } catch { return []; }
+  });
+}
+export function savedReceipts(host) {
+  const entries=read(host,books.receipts);
+  if (!entries || typeof entries!=='object' || Array.isArray(entries)) return [];
+  return Object.entries(entries).slice(-30).reverse().flatMap(([id,entry])=>{
+    if (!StrKey.isValidContract(id) || !txHash.test(entry?.hash??'')) return [];
+    return [{id, hash:entry.hash.toLowerCase(), label:familiarActions[entry.action]??'Confirmed transaction'}];
+  });
+}
+export function decodeInvite(value,origin) {
+  let url;
+  try { url=new URL(value); } catch { throw Error('Paste the full Sako order link.'); }
+  if (url.username || url.password || (url.origin!==origin && url.origin!==liveOrigin)) throw Error('This is not a Sako invite link.');
+  const path=url.pathname.replace(/\/$/,'');
+  if (path==='/protected'||path==='/supplier') return {kind:'protected',row:parseProtectedFragment(url.hash)};
+  if (path==='/order' && url.hash.startsWith('#order=') && url.hash.length<=6000) {
+    return {kind:'immediate',href:'/order'+url.hash};
+  }
+  throw Error('This link doesn’t contain a shared Sako order.');
+}
+export async function lookupPublicAccount(address,fetcher=fetch) {
+  if (!isPublicKey(address)) throw Error('Enter a valid public Stellar address starting with G. Never paste a secret key.');
+  const response=await fetcher('https://horizon-testnet.stellar.org/accounts/'+address,{signal:AbortSignal.timeout(15000)});
+  if (response.status===404) return {exists:false};
+  if (!response.ok) throw Error('Could not reach Stellar Testnet. Try again.');
+  const data=await response.json();
+  if (data.account_id!==address || !Array.isArray(data.balances)) throw Error('Stellar returned an unexpected account.');
+  const balance=data.balances.find(row=>row.asset_type==='native')?.balance;
+  if (typeof balance!=='string' || !/^\d+\.\d{7}$/.test(balance)) throw Error('Could not verify the public test XLM balance.');
+  return {exists:true,balance:formatXlm(BigInt(balance.replace('.',''))),explorer:'https://stellar.expert/explorer/testnet/account/'+address};
+}
+function nodes(doc) {
+  const make=(tag,text,attrs={})=>{
+    const item=doc.createElement(tag);
+    if(text) item.textContent=text;
+    for (const [k,v] of Object.entries(attrs)) item.setAttribute(k,v);
+    return item;
+  };
+  const a=(label,href,external=false)=>make('a',label,{href,...(external?{target:'_blank',rel:'noopener noreferrer'}:{})});
+  const p=(text,cls)=>make('p',text,cls?{class:cls}:{});
+  const button=(label,cls='secondary')=>make('button',label,{type:'button',class:cls});
+  const card=(title,...contents)=>{
+    const el=make('article','',{class:'route-card'});
+    el.append(make('h2',title),...contents);return el;
+  };
+  const group=(...contents)=>{
+    const el=make('div','',{class:'routes-grid'});el.append(...contents);return el;
+  };
+  return {make,a,p,button,card,group};
+}
+export function mountProtectedDashboard(doc,host) {
+  const list=doc.getElementById('protectedDashList');
+  if (!list) return;
+  const {make,a,p}=nodes(doc);
+  function refresh() {
+    const rows=protectedLinks(host);
+    list.replaceChildren(...rows.map(row=>{
+      const item=make('li');
+      item.append(a(row.manifest.title,hrefFor(row)),p('Saved link · open to verify the current Stellar status.','route-meta'));
+      return item;
+    }));
+    doc.getElementById('protectedDashHint').textContent=rows.length?
+      'Protected invites saved on this device. Open one to check the current terms and status without a wallet.':
+      'No protected links saved on this device yet. Open an invite to verify its terms and save it for later.';
+  }
+  refresh();
+  host.addEventListener('pageshow',refresh);
+  host.addEventListener('storage',event=>{if(event.key===books.links||event.key===null)refresh();});
+}
+const titles={
+  '/get-started':['Start with a shared goal','Start an order, join your group, or review an invite as a supplier. No wallet is needed to inspect a shared link.'],
+  '/refunds':['Refunds','Check a protected order and see whether your address has a refundable contribution. No connection or signature is needed to check.'],
+  '/history':['Transaction history','Receipts Sako recorded on this device. Open Stellar Explorer to verify them; this is not a complete wallet activity feed.'],
+  '/my-wallet':['Look up a testnet wallet','Inspect a public Stellar Testnet address. This doesn’t connect a wallet, establish ownership, or authorize any action.'],
+  '/settings':['Settings','Control whether this browser remembers an address for read-only checks. No private keys, wallet connections, or funds are stored here.'],
+  '/help':['Sako help','The rules behind Sako’s protected orders, from supplier acceptance to refunds and testnet receipts.'],
+};
+export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,orderLookup=getVerifiedOrder,participantLookup=getVerifiedParticipation}={}) {
+  const panel=doc.getElementById('utilityPanel');
+  if(!panel)return;
+  const path=host.location.pathname.replace(/\/$/,'');
+  const page=Object.hasOwn(titles,path)?path:'/get-started';
+  const [heading,intro]=titles[page];
+  doc.title=heading+' · Sako';
+  doc.getElementById('utilityHeading').textContent=heading;
+  doc.getElementById('utilityIntro').textContent=intro;
+  for(const link of doc.querySelectorAll('.utility-nav a')) if(link.getAttribute('href')===page) link.setAttribute('aria-current','page');
+  const {make,a,p,button,card,group}=nodes(doc);
+  const source=p('','route-meta wallet-result');
+  source.setAttribute('role','status');
+  const add=(...contents)=>panel.append(...contents);
+  function checkForm(label,inputPlaceholder,action,type='text') {
+    const form=make('form');
+    const prompt=make('label',label);
+    const input=make('input','',{type,placeholder:inputPlaceholder,required:'',spellcheck:'false',autocomplete:'off'});
+    const run=make('button',action,{type:'submit'});
+    prompt.append(input); form.append(prompt,run);
+    return {form,input,run};
+  }
+  function maybeRemember(address) {
+    if(prefsRemember(host)) set(host,books.inspectedAddress,address);
+  }
+  function useHint() {
+    return p('Use a public address beginning with G. Never share a private key or seed phrase.','route-meta');
+  }
+  if(page==='/get-started') {
+    const invite=checkForm('Order invite','Paste the full order link','Open order','url');
+    invite.form.onsubmit=event=>{
+      event.preventDefault();
+      try {
+        const parsed=decodeInvite(invite.input.value.trim(),host.location.origin);
+        host.location.href=parsed.kind==='protected'?hrefFor(parsed.row):parsed.href;
+      } catch (error) { source.textContent=error.message; }
+    };
+    const join=card('Got an invite?',invite.form,source,p('A shared order shows agreed terms and the current verified stage. Sign only the actions you choose.','route-meta'));
+    join.id='invite';
+    add(group(card('Organize',p('Name the supplier, item list, funding target and two deadlines. Review and sign the terms once, then share the invite.'),a('Start a protected order ↗','/protected')),
+      join,
+      card('Supply',p('Open the invitation in the supplier view. Use the named supplier wallet to accept the agreed terms or declare fulfillment when it’s ready.'),a('Open supplier view ↗','/supplier')),
+      card('Just exploring?',p('Try the simulated trip first, or browse real Stellar Testnet proof without connecting a wallet.'),a('Try the trip demo ↗','/orders#demo'),p(''),a('Verify the protected flow ↗','/judge'))));
+    if(host.location.hash==='#invite') invite.input.focus();
+  } else if(page==='/my-wallet') {
+    const account=checkForm('Public testnet address','G…','Look up address');
+    account.input.value=savedAddress(host);
+    account.form.onsubmit=async event=>{
+      event.preventDefault();
+      const address=account.input.value.trim();
+      if(!isPublicKey(address)){source.textContent='Enter a valid public Stellar address starting with G.';return;}
+      account.run.disabled=true;source.setAttribute('aria-busy','true');source.textContent='Checking Stellar Testnet…';
+      try {
+        const result=await accountLookup(address);
+        maybeRemember(address);
+        source.replaceChildren(doc.createTextNode(result.exists?'Public Testnet balance: '+result.balance+' test XLM. ':'No funded Testnet account was found for this address.'));
+        if(result.exists)source.append(a('Verify on Stellar Explorer ↗', result.explorer,true));
+      } catch (error) { source.textContent=error.message; }
+      finally { account.run.disabled=false;source.setAttribute('aria-busy','false'); }
+    };
+    add(card('Inspect an address',useHint(),account.form,source,p('Looking up an address doesn’t let you sign or operate that wallet.','route-meta'),a('Check refunds for a specific order ↗','/refunds')));
+  } else if(page==='/refunds') {
+    const invite=checkForm('Protected order link','Paste a protected invite link','Check refund');
+    const addressLabel=make('label','Contributor’s public testnet address');
+    const address=make('input','',{type:'text',placeholder:'G…',required:'',spellcheck:'false',autocomplete:'off'});
+    address.value=savedAddress(host);addressLabel.append(address);invite.form.insertBefore(addressLabel,invite.run);
+    const saved=make('select','',{'aria-label':'Choose a protected order saved on this device'});
+    const rows=protectedLinks(host);
+    saved.append(make('option','Choose a saved protected order',{value:''}),...rows.map((row,i)=>make('option',row.manifest.title,{value:String(i)})));
+    saved.onchange=()=>{const row=rows[Number(saved.value)]; if(saved.value!==''&&row) invite.input.value=host.location.origin+hrefFor(row);};
+    invite.form.onsubmit=async event=>{
+      event.preventDefault();
+      const key=address.value.trim();
+      let order;
+      try {
+        order=decodeInvite(invite.input.value.trim(),host.location.origin);
+        if (order.kind!=='protected') throw Error('For immediate settlement, open the original order and use My Refund.');
+        if (!isPublicKey(key)) throw Error('Enter a valid public Stellar address starting with G.');
+      } catch (error) {source.textContent=error.message;return;}
+      invite.run.disabled=true;source.setAttribute('aria-busy','true');source.textContent='Checking verified order status…';
+      try {
+        const verified=await orderLookup(order.row);
+        let message=states[verified.status]??'Current state could not be verified.';
+        if(verified.status==='Refundable') {
+          const participation=await participantLookup(order.row.id,key);
+          message=participation.paid>0n?
+            formatXlm(participation.paid)+' test XLM available to claim for this address.':
+            'There is no refundable contribution for this address. It may have already been claimed.';
+        } else message+=' · No refund available in this state.';
+        maybeRemember(key);
+        source.replaceChildren(doc.createTextNode(message+' '),a('Open protected order ↗',hrefFor(order.row)));
+      } catch { source.textContent='Could not verify this refund on Stellar Testnet. Check the link or try again later. No amount is shown.'; }
+      finally { invite.run.disabled=false;source.setAttribute('aria-busy','false'); }
+    };
+    const contents=[p('A claim must be signed by the wallet that actually contributed. This page does not sign or move funds.','route-meta')];
+    if(rows.length) contents.push(saved);
+    contents.push(invite.form,source,a('Find immediate-settlement orders in My Orders ↗','/orders'));
+    add(card('Check a protected refund',...contents));
+  } else if(page==='/history') {
+    const rows=savedReceipts(host);
+    const linkTitles=new Map(protectedLinks(host).map(row=>[row.id,row.manifest.title]));
+    const list=make('ul','',{class:'utility-list'});
+    for(const row of rows) {
+      const item=make('li');
+      item.append(make('strong',row.label),p(linkTitles.get(row.id)??'Protected order '+row.id.slice(0,7)+'…','route-meta'),a('View testnet receipt ↗',receiptUrl(row.hash),true));
+      list.append(item);
+    }
+    add(card('Protected-order receipts',rows.length?list:p('No receipts recorded on this device yet. As you take part in protected orders, Sako stores the last confirmed receipt for each order here.'),
+      a('Browse independently verifiable sample receipts ↗','/judge')));
+  } else if(page==='/settings') {
+    const check=make('input','',{type:'checkbox'});
+    check.checked=prefsRemember(host);
+    const label=make('label','',{class:'check-label'});
+    label.append(check,doc.createTextNode('Remember the last public address on this device'));
+    const clear=button('Forget saved address');
+    check.onchange=()=>{
+      const ok=set(host,books.remember,check.checked?'1':'0');
+      if(!check.checked) remove(host,books.inspectedAddress);
+      if(!ok) check.checked=prefsRemember(host);
+      source.textContent=ok?(check.checked?'Future address checks will remember the public address here.':'Address remembering is off.'):'Browser storage is unavailable.';
+    };
+    clear.onclick=()=>{
+      source.textContent=remove(host,books.inspectedAddress)?'Saved public address cleared. No orders or receipts were deleted.':'Could not clear the address from browser storage.';
+    };
+    add(card('Read-only address preference',label,clear,source,a('Go to wallet lookup ↗','/my-wallet')),
+      card('Saved orders and receipts',p('Saved links and recent receipts are kept in this browser. You can still open an invite without saving it.'),a('Manage immediate-settlement links ↗','/orders'),p(''),a('Manage protected links ↗','/protected')));
+  } else {
+    const questions=[
+      ['What happens when a protected order is fully funded?','Nothing is paid yet. The supplier declares fulfillment, then contributors holding more than half the funding target must approve.'],
+      ['What happens if a deadline is missed?','If the order is not fully funded by the funding deadline, or settlement is not approved by the final deadline, each contributor can claim their own remaining test XLM. The refund is not sent automatically.'],
+      ['Do I need to install a wallet?','Not to read, follow an invite, use the simulation, or inspect receipts. To sign a live testnet action, use a supported testnet wallet or the temporary option on the protected order page.'],
+      ['Does Sako verify physical delivery?','No. Contributors verify fulfillment before they approve. A supplier reference can confirm that it matches what was recorded, not whether delivery actually happened.'],
+      ['What if Stellar Testnet was reset or archived?','An old receipt or record may be unavailable. Retry in the order view; if storage recovery is offered, review it separately. Don’t send real money to this testnet.'],
+    ];
+    add(card('Frequently asked questions',...questions.map(([q,answer])=>{
+      const row=make('details');row.append(make('summary',q),p(answer));return row;
+    })),card('Walk through both outcomes',p('Try a successful payout or a missed-deadline refund with simulated credits. Compare the protected testnet proof separately.'),a('Open interactive demo ↗','/#order'),p(''),a('See receipts and build notes ↗','/judge')));
+  }
+}
+if(typeof document!=='undefined') {
+  mountProtectedDashboard(document,window);
+  mountWorkspace(document,window);
+}

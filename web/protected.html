@@ -5,7 +5,7 @@
   <title>Protected orders · Sako</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/protected.css">
 </head>
 <body>
-<header><a class="logo" href="/" aria-label="Sako home">Sako<span class="footer-mark" aria-hidden="true"> ✦</span></a><nav aria-label="Main navigation"><a href="/orders">My Orders</a><a href="/protected">Protected</a><a href="/supplier">Supplier</a></nav></header>
+<header><a class="logo" href="/" aria-label="Sako home">Sako<span class="footer-mark" aria-hidden="true"> ✦</span></a><nav aria-label="Main navigation"><a href="/orders">My Orders</a><a href="/protected">Protected</a><a href="/supplier">Supplier</a><a href="/judge">For judges</a></nav></header>
 <main class="workspace protected-workspace">
   <a class="backlink" href="/orders">← My Orders</a>
   <div class="page-head"><div><p class="kicker">Protected settlement · Stellar Testnet</p><h1 id="protectedTitle">Create a protected order</h1></div><button type="button" id="protectedConnect" class="secondary">Connect testnet wallet</button></div>
@@ -26,6 +26,44 @@
       <button type="button" class="link" id="discardTemporaryWallet">Discard temporary wallet</button>
     </div>
   </section>
+  <details id="walletVault" class="terms wallet-vault" hidden>
+    <summary>Save a wallet for later (encrypted Testnet only)</summary>
+    <p>Save a Testnet wallet in this browser, or restore an encrypted Sako backup. This is optional; you can still use a temporary wallet, Varial, or no wallet to view an order.</p>
+    <p class="hint" id="vaultUnavailable" hidden>Encrypted wallets need HTTPS and working browser storage. Use the temporary wallet instead.</p>
+    <div id="vaultControls">
+      <div id="vaultActive" class="vault-panel" hidden>
+        <h3>Unlocked Testnet wallet</h3>
+        <label>Public address<input id="vaultAddress" readonly spellcheck="false"></label>
+        <p id="vaultFundingState" class="hint"></p>
+        <div class="protected-inline"><button class="secondary" id="fundVault" type="button">Check or fund free test XLM</button><button class="link" id="copyVaultAddress" type="button">Copy public address</button><button class="link" id="lockVault" type="button">Lock wallet</button></div>
+      </div>
+      <div class="vault-panel">
+        <h3>Unlock or back up a saved wallet</h3>
+        <label>Encrypted wallet<select id="vaultSaved" aria-describedby="vaultLockHint"></select></label>
+        <label>Wallet passphrase<input id="vaultPassword" type="password" maxlength="256" autocomplete="current-password"></label>
+        <p class="hint" id="vaultLockHint">Unlocking doesn’t send a transaction. The wallet locks 5 minutes after unlock or the last approved action, and when you leave the page.</p>
+        <button class="secondary" id="unlockVault" type="button">Unlock selected wallet</button>
+        <label class="approval-label"><input id="vaultExportAck" type="checkbox"> I’ll keep the encrypted file and passphrase separately. Sako cannot recover either.</label>
+        <div class="protected-inline"><button class="link" id="downloadVault" type="button">Download encrypted backup</button><button class="link" id="removeVault" type="button">Remove saved wallet</button></div>
+      </div>
+      <details class="vault-panel">
+        <summary>Create a saved wallet</summary>
+        <label>New passphrase<input id="vaultNewPassword" type="password" minlength="16" maxlength="256" autocomplete="new-password"></label>
+        <label>Confirm passphrase<input id="vaultRepeatPassword" type="password" maxlength="256" autocomplete="new-password"></label>
+        <p class="hint">Use a unique passphrase of at least 16 characters, preferably a few random words. The passphrase never goes to a server.</p>
+        <label class="approval-label"><input id="vaultCreateAck" type="checkbox"> This is a Testnet wallet. I’ll keep a backup and passphrase and will never send real funds to this address.</label>
+        <button class="secondary" id="createVault" type="button">Create encrypted wallet</button>
+      </details>
+      <details class="vault-panel">
+        <summary>Restore an encrypted Sako backup</summary>
+        <label>Encrypted .json backup<input id="vaultBackupFile" type="file" accept=".json,application/json"></label>
+        <label>Backup passphrase<input id="vaultBackupPassword" type="password" maxlength="256" autocomplete="current-password"></label>
+        <label class="approval-label"><input id="vaultImportAck" type="checkbox"> This file was exported by Sako for Stellar Testnet. Don’t paste or upload a recovery phrase.</label>
+        <button class="secondary" id="importVault" type="button">Verify and save encrypted backup</button>
+      </details>
+    </div>
+    <p id="vaultStatus" class="hint" role="status"></p>
+  </details>
   <dialog id="temporaryDialog" class="temporary-dialog" aria-labelledby="temporaryReviewHeading" aria-describedby="temporaryReviewMessage">
     <h2 id="temporaryReviewHeading">Review temporary wallet action</h2>
     <p id="temporaryReviewMessage"></p>

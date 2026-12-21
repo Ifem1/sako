@@ -4,6 +4,7 @@ import {formatXlm} from './order-read.mjs';
 import {parseXlm,percentage,timeLeft} from './workspace.mjs';
 import {connectTestnetWallet} from './wallet.mjs';
 import {newTemporaryTestnetWallet} from './test-wallet.mjs';
+import {mountWalletVault} from './wallet-vault-ui.mjs';
 import {protectedAvailable,getVerifiedOrder,getVerifiedParticipation,parseProtectedFragment,protectedFragment,validateDraft,createProtected,submitProtectedAction,readProtectedReceipt,receiptUrl,createdOrderId,hashProgressNote,hashManifest} from './protected-network.mjs';
 
 const bookKey='sako.testnet.protected.saved';
@@ -37,11 +38,11 @@ function linkEntry(id,fragment,supplier) {return {id,fragment,supplier};}
 function publicPath(path) {return path==='/supplier'?'/supplier':'/protected';}
 
 export async function mountProtected(doc,host,{provider=freighter,configured=protectedAvailable,lookup=getVerifiedOrder,
-    participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt,makeTemporaryWallet=newTemporaryTestnetWallet,quoteStorage=prepareProtectedRestore,restoreStorage=submitProtectedRestore}={}) {
+    participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt,makeTemporaryWallet=newTemporaryTestnetWallet,quoteStorage=prepareProtectedRestore,restoreStorage=submitProtectedRestore,openVault}={}) {
   const el=id=>doc.getElementById(id);
   const status=msg=>{el('protectedStatus').textContent=msg;};
   const supplierRoute=host.location.pathname.replace(/\/$/,'')==='/supplier';
-  let current,order,wallet,personal,draft,pending,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote;
+  let current,order,wallet,personal,draft,pending,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote,vaultUI;
   const thumb=value=>value?value.slice(0,6)+'…'+value.slice(-4):'';
   const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const disabled=msg=>!configured&&(status(msg??'Protected settlement is not configured in this build.'),true);
@@ -112,6 +113,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     putStore(host,receiptKey,allReceipts);
     rememberedReceipt();
   }
+  const localSigner=()=>temporary??vaultUI?.current();
   function renderTemporary() {
     el('temporaryWallet').hidden=!configured;
     el('temporarySetup').hidden=!!temporary;
@@ -119,11 +121,16 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('createTemporaryWallet').disabled=runBusy||!!pending||!el('temporaryConsent').checked||!configured;
     el('fundTemporaryWallet').disabled=runBusy||!!pending||!temporary||temporary.funded;
     el('discardTemporaryWallet').disabled=runBusy||!!pending;
-    el('protectedConnect').disabled=runBusy||!!temporary;
+    el('protectedConnect').disabled=runBusy||!!localSigner();
+    vaultUI?.render();
     if (temporary) {
       el('temporaryAddress').value=temporary.address;
       el('protectedConnect').textContent='Temporary wallet · '+thumb(temporary.address);
-    } else el('temporaryAddress').value='';
+    } else {
+      el('temporaryAddress').value='';
+      const saved=vaultUI?.current();
+      if(saved)el('protectedConnect').textContent='Saved wallet · '+thumb(saved.address);
+    }
   }
   function reviewTemporary(title,message,fields,confirmLabel) {
     if(finishTemporaryReview) return Promise.resolve(false);
@@ -155,7 +162,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     });
   }
   function confirmTemporarySignature(info) {
-    const fields=[['Temporary testnet wallet',info.owner],['Maximum network fee',formatXlm(info.fee)+' test XLM']];
+    const fields=[['Local testnet wallet',info.owner],['Maximum network fee',formatXlm(info.fee)+' test XLM']];
     if(info.orderId)fields.push(['Order contract',info.orderId]);
     if(info.supplier)fields.push(['Supplier wallet',info.supplier]);
     if(info.amount!==undefined)fields.push([info.action==='create'?'Group target (not charged now)':'Amount',formatXlm(info.amount)+' test XLM']);
@@ -173,7 +180,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     renderActions();
   }
   async function withTemporaryApproval(expected,perform) {
-    const session=temporary;
+    const session=localSigner();
     if(!session)return perform();
     session.arm(expected);
     try{return await perform();}finally{session.disarm();}
@@ -184,10 +191,21 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     allReceipts=getStore(host,receiptKey,{});
     loadPending();
     el('protectedConfig').hidden=configured;
+    vaultUI=mountWalletVault(doc,host,{
+      enabled:configured,run:busy,review:reviewTemporary,confirmSignature:confirmTemporarySignature,
+      canUse:()=>!temporary&&!pending,busy:()=>runBusy,openVault,
+      ready:async()=>{await connectWallet();await refresh();renderSaved();},
+      changed:active=>{
+        wallet=personal=undefined;el('approvalAck').checked=false;
+        el('protectedConnect').textContent='Connect testnet wallet';
+        clearStorageQuote();renderTemporary();renderActions();renderSaved();
+      },
+    });
     renderTemporary();
     el('temporaryConsent').onchange=renderTemporary;
     el('createTemporaryWallet').onclick=()=>busy(async()=>{
       if(disabled()||temporary||pending||!el('temporaryConsent').checked)return;
+      if(vaultUI?.current())throw Error('Lock the saved wallet before creating a temporary wallet.');
       if(host.isSecureContext===false)throw Error('Use the HTTPS Sako site to create a temporary wallet.');
       temporary=makeTemporaryWallet({confirm:confirmTemporarySignature});
       wallet=undefined;personal=undefined;el('approvalAck').checked=false;
@@ -250,7 +268,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(signer.publicKey()===savedDraft.supplier)throw Error('The organizer and supplier need different testnet wallets.');
       status('Review the new protected order in your wallet.');
       const perform=()=>create(signer,savedDraft,txOptions('create',null,savedDraft.manifest));
-      const result=temporary?await withTemporaryApproval({action:'create',...savedDraft,amount:savedDraft.target,digest:await hashManifest(savedDraft.manifest)},perform):await perform();
+      const result=localSigner()?await withTemporaryApproval({action:'create',...savedDraft,amount:savedDraft.target,digest:await hashManifest(savedDraft.manifest)},perform):await perform();
       await finalize(result);
     });
     el('saveProtected').onclick=()=>{if(current&&order&&save(current,order)){renderSaved();status('Saved in this browser.');}else status('Couldn’t save in this browser. Copy the link instead.');};
@@ -270,7 +288,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(!current||pending||disabled())return;
       const link=current;
       clearStorageQuote();
-      if(temporary)throw Error('For storage recovery, use a Varial Testnet wallet. The temporary wallet is for ordinary order actions only.');
+      if(localSigner())throw Error('For storage recovery, switch to a Varial Testnet wallet. Local wallets sign ordinary order actions only.');
       const signer=await connectWallet(true);
       if(link!==current)throw Error('The open order changed. Open it again before checking storage.');
       const source=signer.publicKey();
@@ -296,7 +314,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     });
     el('confirmRestore').onclick=()=>busy(async()=>{
       const reviewed=storageQuote;
-      if(!reviewed||reviewed.link!==current||pending||temporary)return;
+      if(!reviewed||reviewed.link!==current||pending||localSigner())return;
       const signer=await connectWallet(true);
       if(reviewed!==storageQuote||reviewed.link!==current||reviewed.plan.source!==signer.publicKey())
         throw Error('The order or wallet changed. Request a fresh storage quote.');
@@ -355,9 +373,13 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   }
   async function connectWallet(expectSame=false) {
     const before=wallet?.publicKey();
-    if(temporary&&!temporary.funded)throw Error('Fund the temporary testnet wallet first. Existing Varial wallets can still connect after you discard it.');
-    const signer=await connectTestnetWallet(temporary?.provider??provider);
-    wallet=signer;el('protectedConnect').textContent=(temporary?'Temporary wallet · ':'Connected · ')+thumb(wallet.publicKey());
+    const local=localSigner();
+    if(local&&!local.funded)throw Error(temporary?
+      'Fund the temporary testnet wallet first. Existing Varial wallets can still connect after you discard it.':
+      'Check funding for the unlocked testnet wallet first. You can lock it and use Varial instead.');
+    const signer=await connectTestnetWallet(local?.provider??provider);
+    if(local&&local!==localSigner())throw Error('The local wallet locked. Unlock or reconnect before signing.');
+    wallet=signer;el('protectedConnect').textContent=(temporary?'Temporary wallet · ':local?'Saved wallet · ':'Connected · ')+thumb(wallet.publicKey());
     if(before!==wallet.publicKey()){personal=undefined;el('approvalAck').checked=false;clearStorageQuote();}
     if(expectSame&&before&&before!==wallet.publicKey()){
       renderActions();
@@ -449,7 +471,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(link!==current)throw Error('The open order changed. Review it before submitting.');
       status('Review this protected '+action.replaceAll('_',' ')+' in your testnet wallet.');
       const perform=()=>submit(signer,link,action,payload,txOptions(action,link.id,link.manifest));
-      const expected=temporary?{
+      const expected=localSigner()?{
         action,orderId:link.id,supplier:order.supplier,
         amount:typeof payload==='bigint'?payload:undefined,
         digest:action==='accept'?await hashManifest(link.manifest):action==='declare_fulfillment'?await hashProgressNote(payload):undefined,

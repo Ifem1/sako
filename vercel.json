@@ -26,6 +26,30 @@
     {
       "source": "/judge",
       "destination": "/judge.html"
+    },
+    {
+      "source": "/my-wallet",
+      "destination": "/workspace.html"
+    },
+    {
+      "source": "/refunds",
+      "destination": "/workspace.html"
+    },
+    {
+      "source": "/history",
+      "destination": "/workspace.html"
+    },
+    {
+      "source": "/help",
+      "destination": "/workspace.html"
+    },
+    {
+      "source": "/get-started",
+      "destination": "/workspace.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/workspace.html"
     }
   ]
 }

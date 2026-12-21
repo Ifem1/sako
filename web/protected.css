@@ -30,3 +30,10 @@
 .temporary-dialog {width:min(38rem,calc(100% - 2rem));max-height:calc(100% - 2rem);overflow:auto;border:1px solid #9f7788;border-radius:1rem;padding:clamp(1rem,3vw,2rem);background:#fff7f7;color:#41202e}
 .temporary-dialog::backdrop {background:#3216219c}
 .temporary-dialog .protected-inline {margin-top:1rem}
+
+.wallet-vault {margin-block:1rem}
+.wallet-vault .vault-panel {margin-block:.65rem;padding:.8rem;border:1px solid #e0c3cb;border-radius:.7rem;min-width:0}
+.wallet-vault :is(button,input,select) {max-width:100%}
+.wallet-vault #vaultControls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.wallet-vault #vaultActive {grid-column:1/-1}
+@media(max-width:670px){.wallet-vault #vaultControls{grid-template-columns:minmax(0,1fr)}}

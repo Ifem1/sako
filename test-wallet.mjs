@@ -67,9 +67,14 @@ export async function fundFromOfficialFriendbot(address,{lookup=key=>server.getA
  * This wallet exists only in this JavaScript context. It never reads an input
  * seed, persists a key, connects an external wallet, or offers recovery.
  */
-export function newTemporaryTestnetWallet({confirm, funded=fundFromOfficialFriendbot, wasmHash=protectedWasmHash}={}) {
-  if(typeof confirm!=='function')throw Error('Temporary wallet requires a transaction review step.');
-  let key=Keypair.random();
+export function newTemporaryTestnetWallet(options={}) {
+  return newScopedTestnetWallet(Keypair.random(),options);
+}
+
+// Internally reused by the encrypted Sako vault after authenticated decryption.
+// There is no raw-key import UI; all signing stays Testnet-only and intent-scoped.
+export function newScopedTestnetWallet(key,{confirm, funded=fundFromOfficialFriendbot, wasmHash=protectedWasmHash}={}) {
+  if(typeof confirm!=='function')throw Error('Local wallet requires a transaction review step.');
   const address=key.publicKey();
   let armed, funding=false, isFunded=false;
   return {
