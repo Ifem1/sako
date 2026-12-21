@@ -1,6 +1,6 @@
 # Where the prototype stops
 
-- Use faucet-funded test XLM only. The temporary wallet is memory-only and is lost on reload or close. There is no key import, export, recovery, or real-money support.
+- Use faucet-funded test XLM only. The temporary wallet is memory-only and is lost on reload or close. A separate opt-in encrypted wallet supports only Sako’s own encrypted backup format. It does not import existing seeds and has no support recovery or real-money capability.
 - A supplier wallet is not a proof of identity or delivery. Buyer approval is weighted by contributed amounts; wallets do not prove distinct people. No arbitrator or dispute finding is implied.
 - Testnet balances, history and code can archive or reset. A guarded storage-only recovery flow was tested against controlled responses. Restoration of a truly archived entry was not demonstrated. A separate live TTL extension is recorded for the judge examples; the retained ledgers are not a calendar guarantee.
 - The approved official Testnet USDC asset is documented by [Stellar](https://developers.stellar.org/docs/build/agentic-payments/x402) and [Circle](https://developers.circle.com/stablecoins/usdc-contract-addresses). Sako does not accept it in this release. Adding it needs a new pinned code version or asset policy, trustline handling and a real signed payout/refund demonstration. The [official free faucet](https://faucet.circle.com/) uses reCAPTCHA. Do not show mock USDC as a payment feature.

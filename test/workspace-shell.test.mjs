@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
-import {Keypair} from '@stellar/stellar-sdk';
+import {Keypair, StrKey} from '@stellar/stellar-sdk';
 import {decodeInvite, lookupPublicAccount, mountProtectedDashboard, mountWorkspace, protectedLinks, savedReceipts} from '../workspace-shell.mjs';
 import {protectedFragment} from '../protected-network.mjs';
 
@@ -27,6 +27,21 @@ test('orders dashboard shows protected saved invites without a wallet or request
  window.close();
 });
 
+test('explicit protected dashboard refresh reads verified funding with no wallet',async()=>{
+ const {window}=make('/orders',home);
+ store(window,'sako.testnet.protected.saved',[{id:order.id,fragment:protectedFragment(order)}]);
+ let calls=0;
+ mountProtectedDashboard(window.document,window,{orderLookup:async row=>{calls++;assert.equal(row.id,order.id);return {status:'Funded',funded:20000000n,target:20000000n};}});
+ await new Promise(resolve=>window.setTimeout(resolve,0));
+ assert.equal(calls,0);
+ const refresh=window.document.getElementById('protectedDashRefresh');
+ assert.equal(refresh.hidden,false);
+ await refresh.onclick();
+ assert.equal(calls,1);
+ assert.match(window.document.querySelector('#protectedDashList .route-meta').textContent,/Fully funded · funds held · 2 \/ 2 test XLM funded/);
+ window.close();
+});
+
 test('invite route accepts current and canonical Sako URLs but rejects redirects and lookalikes',()=>{
  assert.deepEqual(decodeInvite(invite,origin),{kind:'protected',row:order});
  assert.equal(decodeInvite('https://sako-group-orders.vercel.app/supplier'+protectedFragment(order),origin).row.id,order.id);
@@ -34,17 +49,20 @@ test('invite route accepts current and canonical Sako URLs but rejects redirects
    assert.throws(()=>decodeInvite(bad,origin));
 });
 
-test('public Stellar wallet query validates and formats native balance',async()=>{
+test('public Stellar wallet query verifies requested account and formats XDR balance',async()=>{
  let calls=0;
- const fetcher=async url=>{
-   calls++;assert.equal(url,'https://horizon-testnet.stellar.org/accounts/'+address);
-   return {ok:true,json:async()=>({account_id:address,balances:[{asset_type:'native',balance:'1001.0005000'}]})};
- };
- await assert.rejects(lookupPublicAccount('S'.repeat(56),fetcher),/valid public Stellar/);
- const result=await lookupPublicAccount(address,fetcher);
+ const accountId=Keypair.fromPublicKey(address).xdrPublicKey();
+ const rpc={getLedgerEntries:async key=>{
+   calls++;assert.equal(StrKey.encodeEd25519PublicKey(key.account().accountId().ed25519()),address);
+   return {latestLedger:123,entries:[{val:{account:()=>({accountId:()=>accountId,balance:()=>10010005000n})}}]};
+ }};
+ await assert.rejects(lookupPublicAccount('S'.repeat(56),rpc),/valid public Stellar/);
+ const result=await lookupPublicAccount(address,rpc);
  assert.equal(result.balance,'1,001.0005');
  assert.equal(calls,1);
- assert.deepEqual(await lookupPublicAccount(address,async()=>({status:404})),{exists:false});
+ assert.deepEqual(await lookupPublicAccount(address,{getLedgerEntries:async()=>({latestLedger:123,entries:[]})}),{exists:false});
+ await assert.rejects(lookupPublicAccount(address,{getLedgerEntries:async()=>({entries:[]})}),/unexpected account response/);
+ await assert.rejects(lookupPublicAccount(address,{getLedgerEntries:async()=>{throw Error('Offline');}}),/Could not reach/);
 });
 
 test('signed-out wallet view does not auto-query or remember without opt-in',async()=>{

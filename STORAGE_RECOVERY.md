@@ -14,3 +14,16 @@ The SDK handles both older RPC `restorePreamble` notifications and current auto-
 Expected persistent entries may still fail to restore if the RPC and history archive cannot service the request, fee exceeds the safety cap, dependencies are missing, or the Testnet resets. The protocol cannot reconstruct erased Testnet history. A local test verifies TTL maintenance, and deterministic SDK tests exercise legacy and current archive indications, scoped fees, signature checks, and uncertain submission; no genuine archived-entry restoration was signed or recorded for this release. A payment or refund is never silently retried as part of recovery.
 
 Official references: [Stellar storage types](https://developers.stellar.org/docs/build/guides/storage/choosing-the-right-storage), [restore footprint](https://developers.stellar.org/docs/learn/fundamentals/transactions/list-of-operations#restore-footprint), [CAP-0066 archive index specification](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0066.md).
+
+## Reproduce the expired-record boundary locally
+
+With Node.js and the same Rust toolchain used by the contract tests:
+
+```sh
+npm ci
+node scripts/verify-local-archive-fixture.mjs
+```
+
+The script reads the exact V2 WASM from Stellar Testnet (or accepts the exact local bytes via `SAKO_RECOVERY_WASM`) and verifies its SHA-256 before running it in the SDK's Soroban test host. A signed-in wallet, funds, writes to Testnet, and a public deployment are not needed. The real contract first records 41 units in a local fixture. Its order remains readable, a never-recorded participant explicitly returns `None`, and advancing the ledger past the fixture's participant lifetime causes the host to reject that archived record. A second local snapshot emulates restored TTL metadata and invokes the same WASM to confirm the contribution, approval, and refund state are unchanged. The test host does not execute a real `RestoreFootprint` transaction: the second snapshot is intentional test setup and establishes no network restoration or fee outcome.
+
+A bounded read at Testnet ledger 6,368,258 observed both known protected order instances and the pinned WASM live through ledger 6,595,309, and all four known contributor records live through at least ledger 6,485,815. The older verified sample was also live. There was no legitimate archived Sako fixture to restore in that check, so no restoration was signed or sent.

@@ -1,4 +1,5 @@
-import {StrKey} from '@stellar/stellar-sdk';
+import {Keypair, StrKey, xdr} from '@stellar/stellar-sdk';
+import {server} from './network.mjs';
 import {formatXlm} from './order-read.mjs';
 import {getVerifiedOrder, getVerifiedParticipation, parseProtectedFragment, protectedFragment, receiptUrl} from './protected-network.mjs';
 
@@ -60,16 +61,21 @@ export function decodeInvite(value,origin) {
   }
   throw Error('This link doesn’t contain a shared Sako order.');
 }
-export async function lookupPublicAccount(address,fetcher=fetch) {
+export async function lookupPublicAccount(address,rpcServer=server) {
   if (!isPublicKey(address)) throw Error('Enter a valid public Stellar address starting with G. Never paste a secret key.');
-  const response=await fetcher('https://horizon-testnet.stellar.org/accounts/'+address,{signal:AbortSignal.timeout(15000)});
-  if (response.status===404) return {exists:false};
-  if (!response.ok) throw Error('Could not reach Stellar Testnet. Try again.');
-  const data=await response.json();
-  if (data.account_id!==address || !Array.isArray(data.balances)) throw Error('Stellar returned an unexpected account.');
-  const balance=data.balances.find(row=>row.asset_type==='native')?.balance;
-  if (typeof balance!=='string' || !/^\d+\.\d{7}$/.test(balance)) throw Error('Could not verify the public test XLM balance.');
-  return {exists:true,balance:formatXlm(BigInt(balance.replace('.',''))),explorer:'https://stellar.expert/explorer/testnet/account/'+address};
+  const ledgerKey=xdr.LedgerKey.account(new xdr.LedgerKeyAccount({accountId:Keypair.fromPublicKey(address).xdrPublicKey()}));
+  let result;
+  try { result=await rpcServer.getLedgerEntries(ledgerKey); }
+  catch { throw Error('Could not reach Stellar Testnet. Try again.'); }
+  if (!Number.isSafeInteger(result?.latestLedger)||result.latestLedger<1||!Array.isArray(result.entries)||result.entries.length>1)
+    throw Error('Stellar returned an unexpected account response.');
+  if (!result.entries.length) return {exists:false};
+  try {
+    const account=result.entries[0].val.account();
+    const balance=BigInt(account.balance().toString());
+    if (StrKey.encodeEd25519PublicKey(account.accountId().ed25519())!==address || balance<0n) throw Error();
+    return {exists:true,balance:formatXlm(balance),explorer:'https://stellar.expert/explorer/testnet/account/'+address};
+  } catch { throw Error('Could not verify the public test XLM balance.'); }
 }
 function nodes(doc) {
   const make=(tag,text,attrs={})=>{
@@ -90,24 +96,54 @@ function nodes(doc) {
   };
   return {make,a,p,button,card,group};
 }
-export function mountProtectedDashboard(doc,host) {
+export function mountProtectedDashboard(doc,host,{orderLookup=getVerifiedOrder}={}) {
   const list=doc.getElementById('protectedDashList');
   if (!list) return;
   const {make,a,p}=nodes(doc);
-  function refresh() {
+  const verify=doc.getElementById('protectedDashRefresh');
+  const note=doc.getElementById('protectedDashHint');
+  let epoch=0, pending=false;
+  function renderSaved() {
+    epoch++;
     const rows=protectedLinks(host);
     list.replaceChildren(...rows.map(row=>{
-      const item=make('li');
+      const item=make('li','',{'data-order':row.id});
       item.append(a(row.manifest.title,hrefFor(row)),p('Saved link · open to verify the current Stellar status.','route-meta'));
       return item;
     }));
-    doc.getElementById('protectedDashHint').textContent=rows.length?
-      'Protected invites saved on this device. Open one to check the current terms and status without a wallet.':
+    note.textContent=rows.length?
+      'Protected invites saved on this device. Open one to check its terms, or refresh the six most recent statuses without a wallet.':
       'No protected links saved on this device yet. Open an invite to verify its terms and save it for later.';
+    if(verify) verify.hidden=!rows.length;
   }
-  refresh();
-  host.addEventListener('pageshow',refresh);
-  host.addEventListener('storage',event=>{if(event.key===books.links||event.key===null)refresh();});
+  if(verify) verify.onclick=async ()=>{
+    if(pending) return;
+    const rows=protectedLinks(host).slice(0,6);
+    if(!rows.length)return;
+    pending=true; verify.disabled=true; note.setAttribute('aria-busy','true');
+    note.textContent='Checking saved protected orders on Stellar Testnet…';
+    const generation=epoch;
+    let verified=0;
+    try {
+      for(let i=0;i<rows.length&&generation===epoch;i+=2) {
+        await Promise.all(rows.slice(i,i+2).map(async row=>{
+          let order;
+          try { order=await orderLookup(row); } catch { /* No unverified state shown. */ }
+          if(generation!==epoch)return;
+          const target=list.querySelector('[data-order="'+row.id+'"] .route-meta');
+          if(!target)return;
+          if(order&&typeof order.funded==='bigint'&&typeof order.target==='bigint'&&Object.hasOwn(states,order.status)) {
+            target.textContent=states[order.status]+' · '+formatXlm(order.funded)+' / '+formatXlm(order.target)+' test XLM funded';
+            verified++;
+          } else target.textContent='Status unavailable · open the order for details.';
+        }));
+      }
+      if(generation===epoch) note.textContent='Verified '+verified+' of '+rows.length+' recent protected orders on Stellar Testnet.';
+    } finally { pending=false;verify.disabled=false;note.setAttribute('aria-busy','false'); }
+  };
+  renderSaved();
+  host.addEventListener('pageshow',renderSaved);
+  host.addEventListener('storage',event=>{if(event.key===books.links||event.key===null)renderSaved();});
 }
 const titles={
   '/get-started':['Start with a shared goal','Start an order, join your group, or review an invite as a supplier. No wallet is needed to inspect a shared link.'],

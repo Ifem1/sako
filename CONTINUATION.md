@@ -8,3 +8,11 @@
 - Commands: `SAKO_TESTNET_READ=1 npm test`; `npm run build`; `SAKO_TESTNET_WRITE=1 node scripts/protected-testnet.mjs <compiled-v2-wasm>`; `node scripts/verify-protected-evidence.mjs <public-testnet-evidence-json>`.
 - Testnet suite uses only the official no-cost faucet. Keep no wallet seeds, XDR bearing credentials, local caches, or environment files in Git. Record only the evidence necessary for independence.
 - See [acceptance](ACCEPTANCE.md) for gates. Existing demo stays valid only for baseline. Do not use the upgraded demo until evidence and production match.
+
+## Final completion checkpoint
+
+Continuation branch: `final-completion`. Current preview: https://sako-group-orders-q7iyyk6ws-ifem1s-projects.vercel.app/judge (integration checkpoint `314ee4a69eefc70cc9f8caa07b86b93e14a15aa8`). Production baseline is `3010a8fddd554e6db9bc7c4470da5fe753d504c2` until superseded by a verified Vercel deployment.
+
+Commands: `npm ci`, `SAKO_TESTNET_READ=1 npm test`, `npm run build`, `node scripts/verify-protected-evidence.mjs`, `node examples/read-verified-orders.mjs`, `cargo +1.90.0 test --locked --manifest-path contract-v2/Cargo.toml`, and the opt-in archive fixture in [STORAGE_RECOVERY.md](STORAGE_RECOVERY.md).
+
+Completed in this checkpoint: encrypted wallet create/reload/unlock and genuine hosted Testnet quote; protected-first workspace; remembered public address preferences; immediate-order uncertainty reconciliation; typed SDK with read and signed example; exact-WASM archive fixture; market and evidence reconciliation. Do not list the isolated USDC prototype as available in the product unless supported by signed official-USDC balance, payout and refund tests. No new submission was authorized.

@@ -403,3 +403,142 @@ fn failed_payout_does_not_record_approval_and_still_allows_timeout_refunds() {
     assert_eq!(c.refund(&f.b), 25);
     assert_eq!(f.held(), 0);
 }
+
+/// Runs the audited, deployed WASM in Soroban's local host. The final snapshot
+/// emulates restored TTL metadata; this is neither a broadcast nor a fee test.
+#[test]
+#[ignore = "requires SAKO_RECOVERY_WASM pointing to the exact deployed V2 WASM"]
+fn expired_participant_snapshot_is_distinct_from_absence_and_keeps_the_same_value() {
+    use soroban_sdk::{IntoVal, Val};
+    let path = std::env::var("SAKO_RECOVERY_WASM").expect("set SAKO_RECOVERY_WASM");
+    let wasm = std::fs::read(path).unwrap();
+    let env = ledger_fixture(START_BALANCE as i64);
+    let organizer = address(&env, 1);
+    let supplier = address(&env, 2);
+    let member = address(&env, 3);
+    let never_contributed = address(&env, 4);
+    let token = native_token(&env);
+    let terms = BytesN::from_array(&env, &[7; 32]);
+    let wasm_digest: BytesN<32> = env
+        .crypto()
+        .sha256(&soroban_sdk::Bytes::from_slice(&env, &wasm))
+        .into();
+    assert_eq!(
+        wasm_digest.to_array(),
+        [
+            0x72, 0x8c, 0x1b, 0x82, 0xd3, 0x7f, 0x9e, 0x12, 0x9d, 0x29, 0x9e, 0x35, 0x69, 0x02,
+            0x57, 0xc2, 0x66, 0xd8, 0xfa, 0x25, 0xe9, 0x12, 0xb8, 0xf8, 0x33, 0x48, 0xf0, 0x3e,
+            0xd2, 0x4b, 0xe2, 0x76,
+        ]
+    );
+    env.mock_all_auths_allowing_non_root_auth();
+    let id = env.register(
+        wasm.as_slice(),
+        (
+            &organizer,
+            &supplier,
+            &token,
+            100_i128,
+            FUNDING,
+            FULFILLMENT,
+            &terms,
+        ),
+    );
+    let order = SakoProtectedClient::new(&env, &id);
+    order.accept(&supplier, &terms);
+    order.contribute(&member, &41);
+    let recorded = order.participant(&member).unwrap();
+    assert_eq!(recorded.deposited, 41);
+    assert!(!recorded.refunded);
+    assert!(order.participant(&never_contributed).is_none());
+
+    let ledger_no = env.ledger().sequence();
+    let participant_key: Val = Key::Participant(member.clone()).into_val(&env);
+    let participant_key = xdr::ScVal::try_from_val(&env, &participant_key).unwrap();
+    let mut snap = env.to_ledger_snapshot();
+    let mut matched = std::vec::Vec::new();
+    for (index, (k, (_, ttl))) in snap.ledger_entries.iter_mut().enumerate() {
+        if matches!(&**k, xdr::LedgerKey::ContractData(data) if data.key == participant_key) {
+            assert!(ttl.is_some());
+            *ttl = Some(ledger_no + 2);
+            matched.push(index);
+        }
+    }
+    assert_eq!(matched.len(), 1);
+    let mut read_expired = Env::from_ledger_snapshot(snap.clone());
+    read_expired.set_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
+    read_expired.ledger().set_sequence_number(ledger_no + 3);
+    let id_expired = address_from_other_env(&read_expired, &env, &id);
+    let member_expired = address(&read_expired, 3);
+    let client_expired = SakoProtectedClient::new(&read_expired, &id_expired);
+    assert_eq!(client_expired.order().funded, 41);
+    assert!(matches!(
+        client_expired.try_participant(&address(&read_expired, 4)),
+        Ok(Ok(None))
+    ));
+    let archive = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        client_expired.try_participant(&member_expired)
+    }))
+    .expect_err("SDK 22's test host must reject expired persistent data");
+    let diagnostic = archive
+        .downcast_ref::<std::string::String>()
+        .map(|s| s.as_str())
+        .or_else(|| archive.downcast_ref::<&str>().copied())
+        .unwrap_or_default();
+    assert!(
+        diagnostic.contains("has been archived"),
+        "unexpected host diagnostic: {diagnostic}"
+    );
+    std::println!(
+        "Host rejected expired participant storage while the never-recorded lookup succeeded."
+    );
+
+    // Rehydrate the *same* snapshot value with a live TTL. The actual
+    // RestoreFootprint operation/fees must be verified at the network layer.
+    snap.ledger_entries[matched[0]].1 .1 = Some(ledger_no + 30);
+    let mut read_restored = Env::from_ledger_snapshot(snap);
+    read_restored.set_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
+    read_restored.ledger().set_sequence_number(ledger_no + 3);
+    let id_restored = address_from_other_env(&read_restored, &env, &id);
+    let client_restored = SakoProtectedClient::new(&read_restored, &id_restored);
+    let recovered = client_restored
+        .participant(&address(&read_restored, 3))
+        .unwrap();
+    assert_eq!(recovered.deposited, recorded.deposited);
+    assert_eq!(recovered.approved, recorded.approved);
+    assert_eq!(recovered.refunded, recorded.refunded);
+    assert_eq!(client_restored.order().funded, 41);
+}
+
+fn address_from_other_env(target: &Env, source: &Env, a: &Address) -> Address {
+    use soroban_sdk::{IntoVal, Val};
+    let val: Val = a.clone().into_val(source);
+    Address::try_from_val(target, &xdr::ScVal::try_from_val(source, &val).unwrap()).unwrap()
+}
+
+#[test]
+fn competing_last_installments_never_charge_the_loser_in_either_apply_order() {
+    for reverse in [false, true] {
+        let f = Fixture::new();
+        let c = f.order();
+        f.accept();
+        c.contribute(&f.outsider, &97);
+        let (winner, loser) = if reverse { (&f.b, &f.a) } else { (&f.a, &f.b) };
+        // Transactions claiming the same last three units are applied serially.
+        // Test both possible ledger ordering outcomes, not concurrent execution.
+        c.contribute(winner, &3);
+        assert_eq!(c.try_contribute(loser, &3), Err(Ok(Error::WrongState)));
+        assert_eq!(c.status(), Status::Funded);
+        assert_eq!(c.order().funded, 100);
+        assert_eq!(c.contribution(winner), 3);
+        assert!(c.participant(loser).is_none());
+        assert_eq!(f.balance(winner), START_BALANCE - 3);
+        assert_eq!(f.balance(loser), START_BALANCE);
+        assert_eq!(f.balance(&f.supplier), START_BALANCE);
+        assert_eq!(f.held(), 100);
+    }
+}

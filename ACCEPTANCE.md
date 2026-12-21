@@ -33,19 +33,19 @@ The following gates cover the current completion brief. “Verified” applies o
 |---|---|---|---|
 | F01 Release baseline, links and evidence | P0 | Verified | Exact SHA and hosted production checked in [TEST_RESULTS.md](TEST_RESULTS.md). |
 | F02 Temporary Testnet wallet | P0 | Verified | Hosted browser create/fund/sign and separate full signed lifecycle in [EVIDENCE.md](EVIDENCE.md). |
-| F03 Encrypted persistent wallet, lock/reload/backup | P0 | In progress | Separate implementation; require genuine browser unlock and signed transaction before release. |
+| F03 Encrypted persistent wallet, lock/reload/backup | P0 | Verified | Hosted Chrome reloaded and unlocked same address; genuine signed quote in EVIDENCE.md; independent backup round trip tested. |
 | F04 Varial interactive popup | P0 | Blocked | Cloud Chrome cannot install the official extension; maintained no-extension path is verified. Confirm in extension-capable Chrome separately; no claim of popup verification. |
-| F05 Public address inspection | P0 | In progress | Must show authoritative Testnet public status and never grant signing rights. |
-| F06 Official Testnet USDC and trustlines | P0 | In progress | Asset identity confirmed; no release without exact trustline, balance, payout and refund checks. Use official free faucet only. |
+| F05 Public address inspection | P0 | Verified | Read-only lookup used public Stellar RPC; no signing authority and no automatic lookup. |
+| F06 Official Testnet USDC and trustlines | P0 | Blocked | Separate V3 passed local tests; live depositor trustline/funding did not complete through free infrastructure. UI remains XLM-only until signed payout/refund and balance proof. |
 | F07 Genuine archival restore | P0 | Blocked | Known records still live; first-party Testnet must expose genuine archived reference. Controlled SDK restoration checks are separate. |
 | F08 Storage-only scope and quote | P0 | Verified | Verbose key binding, exact fee cap, and explicit authorization tested; no settlement or refund is included. |
 | F09 V1/V2 preservation and payout/refunds | P0 | Verified | [Accepted XLM flows](EVIDENCE.md), original contract unchanged, independent ledger verifier passed. |
 | F10 Weighted-majority consent and exact boundaries | P0 | Verified | Rules pinned and tested. Single contributor above half has authority; wallets are not people. [Security](SECURITY.md). |
-| F11 Transaction ambiguity and refresh reconciliation | P0 | Partial | Protected flow persists pending hash; verify remaining V1 coverage and actual reload/restart cases. No automatic retry. |
-| F12 Protected-first public copy and navigation | P0 | In progress | Check each useful route and the previous site paths from the same public release. |
-| F13 Consumer dashboard with truthful totals | P1 | In progress | Use signed/verified per-wallet data, clearly identify unknown or device-local records. |
-| F14 Refund and transaction history views | P1 | In progress | Inspect eligibility, amount and linked claim; tie receipts to actual history. |
-| F15 Wallet/settings/help/security controls | P1 | In progress | Verify useful settings and read-only wallet entry, no placeholder pages. |
+| F11 Transaction ambiguity and refresh reconciliation | P0 | Partial | Both paths persist hashes and preserve unresolved state; V1 reload and transport outcomes verified with local fault tests, not forced on live Testnet. No automatic retry. |
+| F12 Protected-first public copy and navigation | P0 | Partial | Implemented protected-first home, useful new routes and legacy links; final public smoke follows deployment. |
+| F13 Consumer dashboard with truthful totals | P1 | Partial | Saved invite status refreshed on demand, bounded. No global discovery or cross-device commitment totals. |
+| F14 Refund and transaction history views | P1 | Partial | Checks entered wallet’s exact claimable amount and links to signing flow; receipt history is device-local, not universal. |
+| F15 Wallet/settings/help/security controls | P1 | Verified | Public address preference, local wallet controls and helpful route journeys tested. |
 | F16 Supplier role workspace | P1 | Partial | Existing connected supplier role can accept terms and declare fulfillment; verify status groups and receipts. |
 | F17 Typed SDK and actual Testnet example | P1 | Verified | [SDK](SDK.md), [signed quote](https://stellar.expert/explorer/testnet/tx/f798109bc88623ef38006511844a25e3b5ef6b8b8fc9bb21ea9008d8941ffbb8) plus public verified reads. |
 | F18 Evidence and independently reproducible measurements | P1 | Verified | XLM-only observations with method and sample sizes; [BENCHMARKS.md](BENCHMARKS.md), verified through real network transactions. |

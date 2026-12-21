@@ -27,3 +27,5 @@ A guest can inspect terms, funding, state, and receipts without any wallet. The 
 ## Verification
 
 `node --test test/wallet-vault.test.mjs` covers encrypted backup round trip into separate storage, same public account and scoped signing after restore, failed authentication and changed backup metadata, independent lock/switch behavior, and preserving ciphertext without passphrases. Tests use standard Web Crypto and actual Stellar SDK signing with an offline transaction; they do not simulate mainnet activity.
+
+Hosted Chrome additionally verified create, refresh, password unlock of the same public address, separate free funding, explicit fee review, and [one genuine signed Testnet quote](https://stellar.expert/explorer/testnet/tx/96eb03b29658af7fda3bace518281f71f2b759d58cc041c841396d344f67e5b7). Backup export and import into independent browser-state fixtures used real Web Crypto and the Stellar signer; no external seed was involved.
