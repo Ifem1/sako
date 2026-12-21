@@ -58,3 +58,53 @@ test('live paid sample reads directly from Stellar Testnet', {skip:!process.env.
     assert.match(el('orderLedger').textContent,/6,330,600/);
   } finally {w.close();}
 });
+
+test('a long non-Latin item list can be shared and verified', async () => {
+  const order = {...SAMPLE,manifest:{title:'東京旅行',items:['宿泊費'.repeat(166)]}};
+  assert.ok(orderFragment(order).length > 4500);
+  const manifest = createHash('sha256').update(JSON.stringify(order.manifest)).digest();
+  const {w,el} = await open(order,async () => ({...state,manifest}));
+  try {
+    assert.equal(el('orderName').textContent,'東京旅行');
+    assert.equal(el('liveItems').textContent,order.manifest.items[0]);
+  } finally {w.close();}
+});
+
+test('an open order refreshes on focus and exposes refunds when closed', async () => {
+  const initial = {...state,paid:false,raised:5000000n,deadline:BigInt(Math.floor(Date.now()/1000)+3600)};
+  let ledger = initial, reads = 0;
+  const w = new JSDOM(html,{url:'https://example.test/order' + orderFragment(SAMPLE),pretendToBeVisual:true}).window;
+  const el = id => w.document.getElementById(id);
+  try {
+    await mount(w.document,w,provider,async () => {reads++;return ledger;});
+    assert.match(el('summary').textContent,/Collecting/);
+    ledger = {...initial,deadline:BigInt(Math.floor(Date.now()/1000)-1)};
+    w.dispatchEvent(new w.Event('focus'));
+    w.dispatchEvent(new w.Event('focus'));
+    for(let i=0;i<50 && el('myRefund').hidden;i++) await new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(reads,2);
+    assert.match(el('summary').textContent,/Deadline missed/);
+    assert.equal(el('pay').hidden,true);
+    assert.equal(el('myRefund').hidden,false);
+  } finally {w.close();}
+});
+
+test('manual refresh shows an external payout and labels last-known data on RPC failure', async () => {
+  const collecting = {...state,paid:false,raised:5000000n,deadline:BigInt(Math.floor(Date.now()/1000)+3600)};
+  let ledger=collecting;
+  const {w,el} = await open(SAMPLE,async () => {
+    if (!ledger) throw Error('offline');
+    return ledger;
+  });
+  try {
+    ledger = undefined;
+    await el('refreshOrder').onclick();
+    assert.match(el('orderFreshness').textContent,/Showing the last verified state/);
+    assert.match(el('summary').textContent,/Collecting/);
+    ledger = state;
+    await el('refreshOrder').onclick();
+    assert.match(el('orderFreshness').textContent,/Checked against Stellar/);
+    assert.match(el('summary').textContent,/Paid to supplier/);
+    assert.equal(el('pay').hidden,true);
+  } finally {w.close();}
+});

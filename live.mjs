@@ -3,9 +3,11 @@ import freighter from '@stellar/freighter-api';
 import {deployOrder, contribute, refund} from './network.mjs';
 import {connectTestnetWallet} from './wallet.mjs';
 import {wasmHash} from './contract-hash.mjs';
-import {EXAMPLE_PAYOUT, SAMPLE, formatXlm, readOrder, readContribution} from './order-read.mjs';
+import {EXAMPLE_PAYOUT, SAMPLE, formatXlm, orderFragment, readOrder, readContribution} from './order-read.mjs';
 
 import {UNIT as scale, orderUrl, orderBook, saveOrder, timeLeft, percentage, personalLine, reminder, parseXlm} from './workspace.mjs';
+const MAX_ORDER_FRAGMENT = 6000;
+const POLL_ORDER_MS = 20_000;
 const bytes = hex => Uint8Array.from(hex.match(/../g), hexByte => parseInt(hexByte,16));
 const digest = async manifest => new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(manifest))));
 function validManifest(m) {
@@ -17,7 +19,7 @@ function validManifest(m) {
 export function mount(doc, host, provider = freighter, lookup = readOrder, contributionLookup = readContribution, refundOrder = refund) {
   const el = id => doc.getElementById(id);
   const status = msg => { el('liveStatus').textContent = msg; };
-  let wallet, shared, busy = false, refundQuote;
+  let wallet, shared, busy = false, refundQuote, orderTimer, pendingRead, readGeneration = 0;
   el('exampleLive').href = orderUrl(SAMPLE);
   let dashboardRun = 0, activeOrder, pendingDashboard, noticeFingerprint, personalIdentity;
   function setMeter(id,value) {
@@ -43,7 +45,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     return node;
   }
   function parseOrder(hash) {
-    if (!hash.startsWith('#order=') || hash.length > 4500) throw Error('Invalid order link.');
+    if (!hash.startsWith('#order=') || hash.length > MAX_ORDER_FRAGMENT) throw Error('Invalid order link.');
     const parsed = JSON.parse(decodeURIComponent(hash.slice(7)));
     if (!StrKey.isValidContract(parsed.id) || !validManifest(parsed.manifest)) throw Error('Invalid order link.');
     return {id:parsed.id,manifest:parsed.manifest};
@@ -77,7 +79,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     try { value = await contributionLookup(orderLink.id,address); } catch { /* unknown is not zero */ }
     if (shared !== orderLink || wallet?.publicKey() !== address) return;
     el('personalSummary').textContent = value === 0n && !order.paid && Number(order.deadline)*1000 <= Date.now() ?
-      'No active contribution to reclaim for this wallet.' :
+      'No claimable contribution is visible for this wallet.' :
       personalLine(value,target);
     if (target && typeof value === 'bigint' && (order.paid || Number(order.deadline)*1000 > Date.now())) {
       setMeter('personalProgress',percentage(value,BigInt(target)*scale));
@@ -90,9 +92,10 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     wallet = await connectTestnetWallet(provider);
     el('connect').textContent = el('dashConnect').textContent = label();
   }
-  async function refresh(orderLink = shared) {
+  async function refresh(orderLink = shared, background = false) {
+    const generation = readGeneration;
     const order = await verified(orderLink);
-    if (shared !== orderLink) return false;
+    if (shared !== orderLink || (background && (busy || generation !== readGeneration))) return false;
     activeOrder = order;
     el('active').hidden = false;
     el('create').hidden = true;
@@ -115,9 +118,30 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     el('myRefund').hidden = order.paid || !expired;
     if (order.paid || !expired) clearRefundQuote();
     el('samplePayout').hidden = orderLink.id !== SAMPLE.id;
+    el('orderFreshness').textContent = 'Checked against Stellar Testnet.';
     if (!expired || order.paid || !wallet) await checkPersonal(orderLink,order);
     else { el('personalProgress').hidden=true; el('personalSummary').textContent='This order has closed. Use My Refund to check what you can reclaim.'; }
     return shared === orderLink;
+  }
+  function stopOrderWatch() {
+    host.clearInterval(orderTimer);
+    orderTimer = undefined;
+  }
+  function updateOpenOrder({manual = false} = {}) {
+    const link = shared;
+    if (!link || !activeOrder || busy || (!manual && (doc.hidden || activeOrder.paid))) return;
+    if (pendingRead?.link === link) return pendingRead.promise;
+    const generation = readGeneration;
+    const promise = refresh(link,true).catch(() => {
+      if (shared === link && !busy && readGeneration === generation) el('orderFreshness').textContent =
+        'Could not refresh. Showing the last verified state. Try again before acting.';
+    }).finally(() => { if (pendingRead?.promise === promise) pendingRead = undefined; });
+    pendingRead = {link,promise};
+    return promise;
+  }
+  function watchOpenOrder() {
+    if (orderTimer !== undefined) return;
+    orderTimer = host.setInterval(() => updateOpenOrder(),POLL_ORDER_MS);
   }
   function receipt(result) {
     el('receipt').href = 'https://stellar.expert/explorer/testnet/tx/' + result.txHash;
@@ -125,7 +149,9 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   }
   async function confirmed(result, msg) {
     receipt(result);
-    try { await refresh(); } catch (error) {
+    try {
+      if (await refresh()) watchOpenOrder();
+    } catch (error) {
       return msg + ' View the receipt; order refresh failed: ' + error.message;
     }
     return msg;
@@ -133,6 +159,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   async function run(action, needWallet = true) {
     if (busy) return;
     busy = true;
+    readGeneration++;
     el('connect').disabled = true;
     try {
       if (needWallet) await connect();
@@ -145,6 +172,8 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     }
   }
   async function loadOrder() {
+    readGeneration++;
+    stopOrderWatch();
     const path = host.location.pathname.replace(/\/$/,'') || '/';
     const hash = host.location.hash;
     const isOrder = path === '/order' || hash.startsWith('#order=');
@@ -182,7 +211,10 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     const orderLink = shared;
     status('Checking this order on Stellar Testnet…');
     try {
-      if (await refresh(orderLink)) status('Verified on Stellar Testnet. No wallet is needed to view this order.');
+      if (await refresh(orderLink)) {
+        status('Verified on Stellar Testnet. No wallet is needed to view this order.');
+        watchOpenOrder();
+      }
     } catch (error) {
       if (shared !== orderLink) return;
       el('retryOrder').hidden = error.message.startsWith('The items in this link') || error.message.startsWith('This link does not') || error.message.startsWith('This order does not');
@@ -190,6 +222,16 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     }
   }
   host.addEventListener('hashchange', loadOrder);
+  host.addEventListener('pagehide', stopOrderWatch);
+  host.addEventListener('pageshow', event => {
+    if (event.persisted && shared && activeOrder) {
+      watchOpenOrder();
+      updateOpenOrder();
+    }
+  });
+  host.addEventListener('focus', () => updateOpenOrder());
+  doc.addEventListener('visibilitychange', () => updateOpenOrder());
+  el('refreshOrder').onclick = () => updateOpenOrder({manual:true});
   el('retryOrder').onclick = loadOrder;
   el('connect').onclick = () => run(async () => 'Stellar testnet wallet connected.');
   el('viewPersonal').onclick = () => run(async () => {
@@ -222,6 +264,9 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
           (manifest.share && manifest.share > target)) throw new Error('Check the payment wallet, funding goal and agreed share.');
       if (!Number.isSafeInteger(deadline) || deadline < now+120 || deadline > now+90*86400 ||
           (!date && (!Number.isSafeInteger(minutes) || minutes < 2 || minutes > 1440))) throw new Error('Choose a deadline 2 minutes to 90 days away.');
+      if (orderFragment({id:SAMPLE.id,manifest}).length > MAX_ORDER_FRAGMENT) {
+        throw Error('Shorten the order name or item list before creating a shareable order.');
+      }
       await connect();
       status('Approve the testnet order in your wallet…');
       const result = await deployOrder(wallet,bytes(wasmHash),await digest(manifest),supplier,BigInt(target)*scale,deadline);
