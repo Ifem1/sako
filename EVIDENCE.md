@@ -11,7 +11,7 @@ Two independent protected orders were exercised on Stellar Testnet with fresh fa
 | Subsequent approval released exactly 10 test XLM to the named supplier | [Approval and payout](https://stellar.expert/explorer/testnet/tx/0417997960290310985301caec6560d0675d3fc56d3c0a99abe23280ce0da500) |
 | Different fully funded order missed its approval deadline; each contributor claimed exactly their share, 2 and 3 test XLM | [First refund](https://stellar.expert/explorer/testnet/tx/c4b76b6b2a2be99fbbac85e07bf23064ba74dba9691780ebb78c12c034e9c11d) · [Second refund](https://stellar.expert/explorer/testnet/tx/49febeff21f7badb91fe764e54d32d0db4d26cdfa8d981e1c3d7d8648a154268) |
 
-[Separate storage-lifetime transaction](https://stellar.expert/explorer/testnet/tx/48cd2326fd277bb52d45f2c2de05b151b8250eb3f601cf0e548d1eedee80dd32) extended the known demo order instances and their exact WASM through ledger 6,595,309. At the observed Testnet ledger pace that covers the judging cutoff, absent a network reset. This was a time-to-live extension, not recovery of archived data or a settlement.
+[Separate storage-lifetime transaction](https://stellar.expert/explorer/testnet/tx/48cd2326fd277bb52d45f2c2de05b151b8250eb3f601cf0e548d1eedee80dd32) extended the known demo order instances and their exact WASM through ledger 6,595,309. At the observed Testnet ledger pace that covers the submission cutoff, absent a network reset. This was a time-to-live extension, not recovery of archived data or a settlement.
 
 Full receipts, exact amounts, ledgers, fees and public test accounts are in [the evidence registry](evidence/protected-testnet.json). No recovery material is in the registry. To reproduce the ledger verification:
 
