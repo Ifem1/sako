@@ -10,3 +10,7 @@ These are two signed verification cases, not a performance benchmark, real-money
 The one-time code upload was 18.3927633 test XLM and is excluded from both rows. These runs used scripted wallets and a short Testnet cutoff; elapsed time measures ledger close time, not real group behavior, wallet screen latency, or end-to-end user time. Mainnet fees, congestion, and wallet behavior may differ. Sample size is one order per case.
 
 A conventional organizer-controlled collection is a conceptual comparison, not a measured control group. It can be simpler when the organizer already has a trusted system, but refund execution usually depends on the person holding the funds. In Sako’s two tests, contributors authenticated their own refunds; no organizer payout was used. Escrow doesn't verify supplier identity or delivery.
+
+### Repeated SDK cases
+
+See [the three new lifecycle journals](evidence/SDK_LIFECYCLE.md) for measured repeats: one protected payout and two different deadline failures, with 8, 7 and 8 confirmed contract actions respectively. The timing windows include intentionally waiting for a cutoff where applicable. Do not average them into a network-speed claim or use the Testnet fees as a mainnet forecast.

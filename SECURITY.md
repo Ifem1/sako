@@ -15,3 +15,7 @@ Sako Protected is a Stellar Testnet prototype. It is not independently security-
 See [acceptance gates](ACCEPTANCE.md) for tests. See Stellar's [storage guidance](https://developers.stellar.org/docs/build/guides/storage/choosing-the-right-storage) for temporary versus persistent data and restoration.
 
 The optional encrypted vault uses browser Web Crypto and is limited to Testnet. Stored ciphertext does not protect an unlocked wallet from compromised browser or app code. It is not a mainnet custody product. See [the wallet threat model](TESTNET_WALLET.md). Immediate-mode uncertainty is preserved as a public transaction reference, never an automatic second payment.
+
+## Production web boundaries
+
+The deployment policy disallows inline scripts and limits connections to first-party Stellar Testnet endpoints. It sets MIME sniffing, referrer, framing and browser feature restrictions. Public wallet discovery verifies the hash of each recognized Testnet envelope and the pinned contract code; incomplete history remains explicitly incomplete. A public address entered for discovery goes to the official Testnet endpoints only after the user starts the read. The address alone does not authenticate a user or grant access to signing.

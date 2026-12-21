@@ -37,6 +37,8 @@ Start at [For judges](https://sako-group-orders.vercel.app/judge). The demo uses
 - **Claim a missed-deadline refund.** If the group falls short (or a Protected order misses the approval deadline), open the order and choose **Check my refund**. See the wallet’s claimable amount before approving a separate **Claim refund** transaction. Only the original contributor can claim it, once.
 - **See changes.** The order page checks for updates while open and when you return to the tab; **Refresh order** checks on demand. If a check fails, Sako labels the last verified state instead of presenting it as current. **My Orders** saves links in this browser. Its in-app Updates bell shows deadline, outstanding share, payout, or possible refund.
 
+**On another device?** [Find recent confirmed activity by public address](https://sako-group-orders.vercel.app/history). This bounded read-only scan does not replace the invitation or expose its original item list. See [discovery coverage](DISCOVERY.md).
+
 ## Earlier proof: Standard (immediate settlement)
 
 - [Two-wallet order creation](https://stellar.expert/explorer/testnet/tx/f9c20dbc1a6c257e521a049a1e93597725fce587476eb77cf8c6e2a13a70daa7) → [final contribution and payout](https://stellar.expert/explorer/testnet/tx/8d9e1cd8e79a5d39b10031c773de7458eb8fd01741fcf42b8d0f7688ab58ee23).
@@ -78,4 +80,4 @@ Expected SHA-256: `d4c9186bc371e9cd571406b488deadb43cd84a5062af34c65857e1e3e1204
 
 **Testnet only. Do not send real funds.** Choose a short deadline when testing. A distant deadline does not keep Stellar Testnet data alive: records and code can archive, and the test network can reset. The storage-only recovery review was tested with controlled archive responses; restoring a genuinely archived Testnet record has not been verified. Groups still need to verify who controls the payout wallet and whether the supplier delivers. There is no early withdrawal, cross-browser order sync, email or push notification, or mainnet support.
 
-[MIT License](LICENSE)
+[Submission packet](SUBMISSION.md) · [Final-release storyboard](DEMO_STORYBOARD.md) · [MIT License](LICENSE)

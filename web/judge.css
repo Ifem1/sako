@@ -4,9 +4,10 @@
 .judge-card{display:flex;flex-direction:column;gap:.85rem;padding:clamp(1.05rem,2.2vw,1.8rem);min-width:0}
 .judge-card h2{font-size:clamp(1.45rem,2.45vw,2.1rem);margin:0}
 .judge-card p{margin:0;line-height:1.55}
-.judge-card .judge-action{display:block;color:#fff7f4;background:#502537;border-radius:.6rem;padding:.8rem 1rem;text-decoration:none;margin-top:auto}
+.judge-card-actions{display:grid;gap:.65rem;align-content:start;margin-top:auto;min-height:7.6rem}
+.judge-card .judge-action{display:block;color:#fff7f4;background:#502537;border-radius:.6rem;padding:.8rem 1rem;text-decoration:none}
 .judge-card .judge-action:hover{background:#6d344c}
 .judge-card .judge-action:focus-visible,.judge-card a:focus-visible{outline:3px solid #8e4a68;outline-offset:3px}
 .judge-proof{font-size:.88rem}
 .judge-technical{margin-top:1.5rem;max-width:65rem}
-@media(max-width:800px){.judge-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.judge-grid{grid-template-columns:minmax(0,1fr)}.judge-card-actions{min-height:0}}

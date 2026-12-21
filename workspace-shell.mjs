@@ -247,7 +247,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
     return card(mode==='history'?'Confirmed actions by address':(mode==='refunds'?'Find past contributions':'Find orders on another device'),
       p('Read-only. The public address is sent to Stellar Testnet’s public services only when you search. No sign-in or signature is needed.','route-meta'),
       account.form,status,output,
-      p('Scans up to 60 recent transactions and checks up to 10 candidate contracts. Testnet history can expire or reset. A quote you haven’t acted on may not appear. The original invite is still needed to verify the private item list or take action.','route-meta'),
+      p('Scans up to 60 recent transactions and checks up to 10 candidate contracts. Testnet history can expire or reset. A quote you haven’t acted on may not appear. The original invite is still needed to verify the item list from the invite or take action.','route-meta'),
       a('Open an original invite ↗','/get-started#invite'));
   }
   if(page==='/get-started') {

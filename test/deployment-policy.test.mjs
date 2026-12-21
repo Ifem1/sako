@@ -10,7 +10,7 @@ test('all static pages are compatible with an external-module-only production po
     for (const match of html.matchAll(/<script\b([^>]*)>/gi)) {
       assert.match(match[1], /\bsrc="\/[\w./-]+"/, page);
     }
-    assert.doesNotMatch(html, /\son(?:click|load|error|submit)\s*=/i, page);
+    assert.doesNotMatch(html, /\s(?:style|on(?:click|load|error|submit))\s*=/i, page);
   }
 });
 test('deployment permits only explicit public Stellar Testnet transport and never inline JS', async () => {
