@@ -133,3 +133,76 @@ test('verified mixed-asset actions display each original asset without summing U
     assert.doesNotMatch(body,/0\.3 test XLM|0\.5 test XLM/);
   } finally {dom.window.close();}
 });
+
+test('a supplier can discover an unaccepted order via the organizer without a supplier transaction',async()=>{
+  const makeCreate=(salt,wasm=protectedWasmHash)=>record(Operation.createCustomContract({
+    address:new Address(actor),wasmHash:Buffer.from(wasm,'hex'),salt:Buffer.alloc(32,salt)
+  }));
+  const [original,otherSupplier,badOrganizer,offline]=[1,2,3,4].map(salt=>makeCreate(salt));
+  const [candidate,excluded,impersonated,unavailable]=[original,otherSupplier,badOrganizer,offline].map(row=>classifyHorizonRecord(row,actor).id);
+  const lookups=[];
+  const result=await discoverWalletOrders(actor,{
+    supplierAddress:other,
+    fetcher:async input=>{
+      assert.match(input,new RegExp('/accounts/'+actor+'/transactions'));
+      return ok([original,otherSupplier,badOrganizer,offline,pay(12_000_000n)]);
+    },
+    verifyContract:async id=>{lookups.push(id);return 'protected';},
+    protectedRead:async id=>{
+      if(id===unavailable)throw Error('Unavailable');
+      return {organizer:id===impersonated?other:actor,supplier:id===excluded?actor:other,status:'AwaitingAcceptance',funded:0n,target:10_000_000n};
+    },
+  });
+  assert.deepEqual(lookups,[candidate,excluded,impersonated,unavailable]);
+  assert.deepEqual(result.orders.map(({id,roles,current})=>[id,roles,current.status]),[[candidate,['Supplier'],'AwaitingAcceptance']]);
+  assert.equal(result.actions.length,1);
+  assert.equal(result.unavailable,1);
+});
+
+test('personal confirmed state is separate from the sample of installments',async()=>{
+  const result=await discoverWalletOrders(actor,{
+    fetcher:async()=>ok([pay(1_000_000n)]),
+    verifyContract:async()=> 'protected',
+    protectedRead:async()=>({status:'Fulfilled',funded:target,target}),
+    participantRead:async(candidate,who)=>{
+      assert.equal(candidate,id);
+      assert.equal(who,actor);
+      return {paid:4_000_000n,approved:true};
+    },
+    includeParticipation:true,
+  });
+  assert.equal(result.orders[0].observedInstallments,1_000_000n);
+  assert.equal(result.orders[0].personal.paid,4_000_000n);
+  assert.equal(result.orders[0].personal.approved,true);
+  assert.equal(result.orders[0].claimable,undefined);
+});
+
+test('supplier workspace requires explicit public lookup, retains no address, and never invents the invite',async()=>{
+  const supplierHtml=readFileSync(new URL('../web/protected.html',import.meta.url),'utf8');
+  const {mountSupplierDiscovery}=await import('../workspace-shell.mjs');
+  const dom=new JSDOM(supplierHtml,{url:'https://sako-group-orders.vercel.app/supplier'});
+  try {
+    const win=dom.window, root=win.document.querySelector('#supplierDiscovery');
+    let hits=0;
+    mountSupplierDiscovery(win.document,win,{discoveryLookup:async(address,{supplierAddress})=>{
+      hits++;
+      assert.equal(address,actor);
+      assert.equal(supplierAddress,other);
+      return {orders:[{id,asset:'USDC',current:{status:'AwaitingAcceptance',funded:0n,target}}],sampleSize:1};
+    }});
+    assert.equal(root.hidden,false);
+    assert.equal(hits,0);
+    const form=root.querySelector('form');
+    form.elements.organizer.value=actor;
+    form.elements.supplier.value=other;
+    await form.onsubmit({preventDefault(){}});
+    assert.equal(hits,1);
+    assert.equal(win.localStorage.length,0);
+    assert.match(root.textContent,/Waiting for supplier acceptance.*0\.7 test USDC/s);
+    assert.match(root.textContent,/Review the original terms and accept if you agree/);
+    assert.match(root.querySelector('li a').href,/stellar\.expert\/explorer\/testnet\/contract/);
+    assert.equal(root.querySelector('li a[href^="/supplier"]'),null);
+    form.dispatchEvent(new win.Event('input'));
+    assert.equal(root.querySelector('li'),null);
+  } finally {dom.window.close();}
+});

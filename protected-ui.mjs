@@ -1,4 +1,5 @@
 import {prepareProtectedRestore,submitProtectedRestore} from './protected-restore.mjs';
+import {mountSupplierDiscovery} from './workspace-shell.mjs';
 import freighter from '@stellar/freighter-api';
 import {server} from './network.mjs';
 import {USDC_PUBLIC_ENABLED,USDC_TESTNET_ISSUER,USDC_TRUST_LIMIT,USDC_TRUST_FEE,termsAsset,readTestnetUsdc} from './protected-assets.mjs';
@@ -45,6 +46,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt,makeTemporaryWallet=newTemporaryTestnetWallet,quoteStorage=prepareProtectedRestore,restoreStorage=submitProtectedRestore,openVault,enabledUsdc=USDC_PUBLIC_ENABLED,trustline=addOfficialUsdcTrustline,readUsdc=address=>readTestnetUsdc(address,{rpcServer:server})}={}) {
   const el=id=>doc.getElementById(id);
   const status=msg=>{el('protectedStatus').textContent=msg;};
+  mountSupplierDiscovery(doc,host);
   const supplierRoute=host.location.pathname.replace(/\/$/,'')==='/supplier';
   let current,order,wallet,personal,draft,pending,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote,vaultUI,trustCheckId=0,trustState;
   const thumb=value=>value?value.slice(0,6)+'…'+value.slice(-4):'';

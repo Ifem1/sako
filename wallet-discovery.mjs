@@ -100,8 +100,9 @@ async function workers(input,count,fn) {
   }));
 }
 export async function discoverWalletOrders(address,{fetcher=globalThis.fetch,rpcServer=server,verifyContract=pinnedContract,
-  protectedRead=getVerifiedOrderById,standardRead=readOrder,participantRead=getVerifiedParticipation,includeCurrent=true}={}) {
+  protectedRead=getVerifiedOrderById,standardRead=readOrder,participantRead=getVerifiedParticipation,includeCurrent=true,includeParticipation=false,supplierAddress}={}) {
   if(!isWallet(address))throw Error('Enter a valid public Stellar address starting with G. Never paste a secret key.');
+  if(supplierAddress!==undefined&&!isWallet(supplierAddress))throw Error('Enter the supplier’s valid public Stellar Testnet address.');
   const rows=[], seen=new Set();
   let cursor, hasMore=false, issue=null;
   for(let page=0;page<MAX_DISCOVERY_PAGES;page++){
@@ -119,7 +120,8 @@ export async function discoverWalletOrders(address,{fetcher=globalThis.fetch,rpc
     }
     cursor=next;
   }
-  const actions=rows.map(row=>classifyHorizonRecord(row,address)).filter(Boolean);
+  const actions=rows.map(row=>classifyHorizonRecord(row,address)).filter(row=>row&&
+    (supplierAddress===undefined||row.method==='create'&&row.declaredKind!=='standard'));
   const ids=[...new Set(actions.map(row=>row.id))];
   const orders=new Map();let unavailable=0;
   await workers(ids.slice(0,MAX_DISCOVERY_CONTRACTS),2,async id=>{
@@ -135,15 +137,24 @@ export async function discoverWalletOrders(address,{fetcher=globalThis.fetch,rpc
     const order={id,kind:protectedKind?'protected':'standard',asset:symbol,roles:[...new Set(activity.map(row=>row.method==='create'?'Organizer':
       row.method==='accept'||row.method==='declare_fulfillment'?'Supplier':'Contributor'))],confirmedActions:activity,
       observedInstallments:activity.reduce((sum,row)=>sum+(row.amount??0n),0n)};
-    orders.set(id,order);
-    if(!includeCurrent)return;
+    if(supplierAddress===undefined)orders.set(id,order);
+    if(!includeCurrent&&supplierAddress===undefined)return;
     try {
       order.current=protectedKind?await protectedRead(id,{rpcServer,...(symbol==='USDC'?{discoverUsdc:true}:{})}):await standardRead(id,rpcServer);
-      if(protectedKind&&order.current.status==='Refundable'&&order.roles.includes('Contributor')){
-        try {order.claimable=(await participantRead(id,address,{rpcServer})).paid;}
-        catch {order.claimable=undefined;}
+      if(supplierAddress!==undefined){
+        if(!protectedKind||order.current.organizer!==address||order.current.supplier!==supplierAddress)return;
+        order.roles=['Supplier'];
+        orders.set(id,order);
+        return;
       }
-    } catch {order.current=null;}
+      if(protectedKind&&order.roles.includes('Contributor')&&(includeParticipation||order.current.status==='Refundable')){
+        try {
+          const participant=await participantRead(id,address,{rpcServer});
+          order.personal=participant;
+          if(order.current.status==='Refundable')order.claimable=participant.paid;
+        } catch {order.personal=null;}
+      }
+    } catch {order.current=null;if(supplierAddress!==undefined)unavailable++;}
   });
   const inOrder=ids.map(id=>orders.get(id)).filter(Boolean);
   const verifiedActions=new Set(inOrder.flatMap(row=>row.confirmedActions));
