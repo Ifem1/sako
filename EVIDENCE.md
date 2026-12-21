@@ -56,3 +56,8 @@ The official Circle credit, explicit trustline, [1 test USDC protected payout](h
 ```sh
 node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json --official-usdc
 ```
+
+### New hosted setup checks
+
+- [Production USDC setup](evidence/HOSTED_USDC_SETUP.md): three official trustlines, a fresh protected order and acceptance by its named supplier were signed in the hosted application and independently reconciled. No browser-run terminal payout or refund is claimed for that order. The separate canonical USDC cases above prove terminal behavior.
+- [Encrypted backup restored in a clean Firefox profile](https://stellar.expert/explorer/testnet/tx/2fc2d07fd52acbd511971cbc47f749df5985cd4ac4bff235b4bb7486779de37f): the hosted UI rejected an incorrect passphrase, restored and unlocked the same public address, and let the signer reject one review before approving a new protected quote. The confirmed quote had no contribution or payout. This is browser-local Testnet signing, not extension signing.

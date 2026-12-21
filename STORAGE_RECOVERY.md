@@ -21,10 +21,11 @@ With Node.js and the same Rust toolchain used by the contract tests:
 
 ```sh
 npm ci
-node scripts/verify-local-archive-fixture.mjs
+node scripts/verify-local-archive-fixture.mjs --v2
+node scripts/verify-local-archive-fixture.mjs --v3
 ```
 
-The script reads the exact V2 WASM from Stellar Testnet (or accepts the exact local bytes via `SAKO_RECOVERY_WASM`) and verifies its SHA-256 before running it in the SDK's Soroban test host. A signed-in wallet, funds, writes to Testnet, and a public deployment are not needed. The real contract first records 41 units in a local fixture. Its order remains readable, a never-recorded participant explicitly returns `None`, and advancing the ledger past the fixture's participant lifetime causes the host to reject that archived record. A second local snapshot emulates restored TTL metadata and invokes the same WASM to confirm the contribution, approval, and refund state are unchanged. The test host does not execute a real `RestoreFootprint` transaction: the second snapshot is intentional test setup and establishes no network restoration or fee outcome.
+The script reads the exact selected WASM from Stellar Testnet (or accepts the exact local bytes via `SAKO_RECOVERY_WASM`) and verifies its SHA-256 before running it in the SDK's Soroban test host. The V3 fixture uses the official Stellar USDC asset identity in the local host, and checks that a restored-metadata member can claim their exact deposit once, with zero residual escrow and no supplier payment. A signed-in wallet, funds, writes to Testnet, and a public deployment are not needed. The real contract first records 41 units in a local fixture. Its order remains readable, a never-recorded participant explicitly returns `None`, and advancing the ledger past the fixture's participant lifetime causes the host to reject that archived record. A second local snapshot emulates restored TTL metadata and invokes the same WASM to confirm the contribution, approval, and refund state are unchanged. The test host does not execute a real `RestoreFootprint` transaction: the second snapshot is intentional test setup and establishes no network restoration or fee outcome.
 
 A bounded read at Testnet ledger 6,368,258 observed both known protected order instances and the pinned WASM live through ledger 6,595,309, and all four known contributor records live through at least ledger 6,485,815. The older verified sample was also live. There was no legitimate archived Sako fixture to restore in that check, so no restoration was signed or sent.
 
@@ -36,3 +37,5 @@ At observed ledger 6,371,634, the new [encrypted-backup test order](evidence/enc
 ### V3 signed-execution boundary
 
 At Testnet ledger **6,372,819**, an unsigned V3 probe found the published USDC payout order's instance and known WASM both live through ledger **6,571,867**. The order read succeeded; the organizer wallet, which never contributed, independently returned no member record. No restoration was necessary, signed, or broadcast. No existing evidence was altered. Live TTL and a successful read are not proof of archive restoration. Controlled V3 tests verify exact version scope, explicit fee review, local signing, and no financial action; wait for an isolated archived fixture to verify an actual network restoration.
+
+A separate, freshly created hosted Testnet fixture was inspected at ledger **6,372,832** without signing or writes: its instance remained live through **6,493,784**, its V3 WASM through **6,571,867**, and the organizer’s never-recorded contribution was affirmatively absent. No immediate disposable archive was available for a live restoration.

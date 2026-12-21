@@ -33,7 +33,7 @@ The following gates cover the current completion brief. “Verified” applies o
 |---|---|---|---|
 | F01 Release baseline, links and evidence | P0 | Verified | Exact SHA and hosted production checked in [TEST_RESULTS.md](TEST_RESULTS.md). |
 | F02 Temporary Testnet wallet | P0 | Verified | Hosted browser create/fund/sign and separate full signed lifecycle in [EVIDENCE.md](EVIDENCE.md). |
-| F03 Encrypted persistent wallet, lock/reload/backup | P0 | Verified | Hosted Chrome reloaded and unlocked the same address; separate encrypted backup restoration then signed a genuine fee-only quote. See [evidence](EVIDENCE.md). |
+| F03 Encrypted persistent wallet, lock/reload/backup | P0 | Verified | Hosted reload and clean-profile Firefox export/restore/unlock verified the same address. A rejected review sent nothing; separately approved fee-only quote confirmed. See [evidence](EVIDENCE.md). |
 | F04 Varial interactive popup | P0 | Blocked | Native extension signing not yet demonstrated; separate adapter tests cover wrong network, account switch and rejection. The supported no-extension Testnet path remains available. |
 | F05 Public address inspection | P0 | Verified | Read-only lookup used public Stellar RPC; no signing authority and no automatic lookup. |
 | F06 Official Testnet USDC and trustlines | P0 | Verified | V3 passed 17 local tests; official faucet credit, scoped trustline, exact 1-USDC payout and two separate timeout refunds reconciled. [Evidence and issuer](USDC.md). |
@@ -51,7 +51,7 @@ The following gates cover the current completion brief. “Verified” applies o
 | F18 Evidence and independently reproducible measurements | P1 | Verified | XLM-only observations with method and sample sizes; [BENCHMARKS.md](BENCHMARKS.md), verified through real network transactions. |
 | F19 Direct user and market validation | P1 | Partial | Organizer story and researched alternatives, not a merchant adoption claim. Ask permission before contacting anyone beyond known participants. |
 | F20 Three separate judge experiences | P1 | Verified | [Public judge workspace](https://sako-group-orders.vercel.app/judge) distinguishes simulated demo, historical Testnet proof, and fresh Testnet wallet flow. |
-| F21 Desktop, narrow layout and accessibility | P1 | Partial | Existing 360/390/430/768px hosted frame checks passed; new routes and signing controls need recheck. Not physical-phone or cross-browser proof. |
+| F21 Desktop, narrow layout and accessibility | P1 | Partial | Hosted Chromium and Firefox each passed 13 routes at 360, 768 and 1440px on the baseline. The protected/judge phone header was improved. WebKit support and comprehensive screen-reader / physical-device testing are not verified. |
 | F22 GitHub CI and final Vercel/main match | P0 | Verified | Compare the Vercel production revision and public GitHub Actions result; do not count a deployment merely queued or a docs-only descendant as an unverified runtime. |
 | F23 Final-release video and pitch | P1 | Partial | [Pitch](SUBMISSION.md) and [storyboard](DEMO_STORYBOARD.md) cover both supported assets without treating simulation as Testnet evidence. Use the reviewed release recording if available. |
 | F24 Alternate approval policies | P2 | Deferred | Not needed for consensus clarity; introducing immutable policies would require separate contract version, distinct tests and disclosure. Strict majority remains explicit. |

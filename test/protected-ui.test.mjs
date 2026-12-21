@@ -158,3 +158,39 @@ test('disconnect removes permission to act and retains guest inspection',async t
  assert.equal(e('viewProtected').hidden,false);
  assert.match(text('protectedStatus'),/disconnected from Sako/);
 });
+
+for(const [version,asset] of [[2,'XLM'],[3,'USDC']])test(`reopening a protected ${asset} order reconciles without signing or broadcasting`,async t=>{
+ const currentManifest=version===3?{...manifest,version,asset}:manifest;
+ const dom=new JSDOM(HTML,{url:'https://preview.example/protected'+protectedFragment({id,manifest:currentManifest})});
+ t.after(()=>dom.window.close());
+ const w=dom.window, e=name=>w.document.getElementById(name), key='sako.testnet.protected.pending';
+ const ref='b'.repeat(64), time=Math.floor(Date.now()/1000);
+ const original={hash:ref,started:time-20,expires:time+60,action:'contribute',orderId:id,manifest:currentManifest};
+ w.localStorage.setItem(key,JSON.stringify(original));
+ let reads=0;
+ await mountProtected(w.document,w,{
+  configured:true,enabledUsdc:true,lookup:async()=>base('Collecting'),
+  provider:new Proxy({},{get(){assert.fail('reconciliation must not connect a signing provider');}}),
+  submit:async()=>assert.fail('reconciliation must not submit'),
+  receiptLookup:async hash=>{
+   assert.equal(hash,ref);
+   switch(++reads){
+    case 1:throw Error('Stellar RPC unavailable');
+    case 2:return {status:'SUCCESS',txHash:'c'.repeat(64)};
+    case 3:return {status:'NOT_FOUND',txHash:ref,latestLedgerCloseTime:time,oldestLedgerCloseTime:time-100};
+    default:return {status:'FAILED',txHash:ref};
+   }
+  }
+ });
+ assert.equal(reads,0,'do not read or retry automatically at load');
+ assert.equal(e('protectedPending').hidden,false);
+ for(const message of [/RPC unavailable/,/Nothing was resent/,/has not confirmed/]){
+  await e('checkProtectedPending').onclick();
+  assert.match(e('protectedStatus').textContent,message);
+  assert.deepEqual(JSON.parse(w.localStorage.getItem(key)),original);
+ }
+ await e('checkProtectedPending').onclick();
+ assert.match(e('protectedStatus').textContent,/recorded a failed transaction/);
+ assert.equal(w.localStorage.getItem(key),null);
+ assert.equal(e('protectedPending').hidden,true);
+});

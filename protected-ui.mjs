@@ -217,7 +217,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       el('groupTargetUnit').textContent='Group target in test '+picked.value;
       el('protectedAssetHint').textContent=picked.value==='USDC'?
         'Official Circle USDC on Stellar Testnet. Participant wallets need a USDC trustline and test XLM for fees.':
-        'Use test XLM only. Have your supplier’s public Stellar wallet ready.';
+        'XLM is selected. Have your supplier’s public Stellar Testnet wallet ready.';
     };
     const usdcWallet=el('protectedUsdcWallet');
     usdcWallet.hidden=!enabledUsdc;

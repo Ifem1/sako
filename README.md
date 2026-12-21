@@ -45,7 +45,7 @@ node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json -
 
 ```sh
 rustup toolchain install 1.90.0 --profile minimal --target wasm32v1-none
-cargo +1.90.0 build --manifest-path contract/Cargo.toml --release --target wasm32v1-none --locked
+./contract/build-wasm.sh
 ./contract-v2/build-wasm.sh
 ./contract-v3/build-wasm.sh
 sha256sum contract/target/wasm32v1-none/release/sako.wasm \

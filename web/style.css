@@ -128,3 +128,22 @@ footer { padding-block:22px; border-top:1px solid #dfc8ce; }
 @keyframes notice-in{from{transform:scale(1.22);box-shadow:0 0 0 5px #a6587e38}to{transform:none;box-shadow:none}}
 @media(prefers-reduced-motion:reduce){.meter span{transition:none!important}.has-update{animation:none!important}}
 @media(max-width:700px){.dash-tools{width:100%;justify-content:space-between}.bell{margin-left:auto}}
+
+/* Keep the compact order and judge headers readable without splitting the logo or link labels. */
+@media (max-width: 480px) {
+  body:has(> :is(.protected-workspace, .judge-workspace)) > header {
+    height: auto;
+    min-height: 58px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .55rem;
+    padding-block: .7rem;
+  }
+  body:has(> :is(.protected-workspace, .judge-workspace)) > header :is(.logo, nav a) {
+    white-space: nowrap;
+  }
+  body:has(> :is(.protected-workspace, .judge-workspace)) > header nav {
+    flex-wrap: wrap;
+    gap: .35rem .8rem;
+  }
+}

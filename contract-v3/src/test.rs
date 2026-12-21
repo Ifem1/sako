@@ -691,3 +691,98 @@ fn unrelated_asset_and_other_stellar_network_are_rejected() {
     assert!(!supported_asset(&env, &usdc));
     assert!(!supported_asset(&env, &native_token(&env)));
 }
+
+/// The exact deployed V3 WASM runs in the local Soroban host. Only the fixture
+/// TTL is rehydrated; the network and its RestoreFootprint operation are not used.
+#[test]
+#[ignore = "requires SAKO_RECOVERY_WASM pointing to the exact deployed V3 WASM"]
+fn expired_participant_snapshot_preserves_official_usdc_refund() {
+    use soroban_sdk::{IntoVal, Val};
+    let path = std::env::var("SAKO_RECOVERY_WASM").expect("set SAKO_RECOVERY_WASM");
+    let wasm = std::fs::read(path).unwrap();
+    let (env, asset) = seed_credit_env(Some(100 * U as i64));
+    let supplier = address(&env, 2);
+    let member = address(&env, 3);
+    let terms = BytesN::from_array(&env, &[7; 32]);
+    let digest: BytesN<32> = env
+        .crypto()
+        .sha256(&soroban_sdk::Bytes::from_slice(&env, &wasm))
+        .into();
+    assert_eq!(digest.to_array(), [
+        0xe7, 0xdf, 0xa1, 0x9c, 0xf5, 0x9d, 0x8e, 0x3c, 0xbc, 0xe7, 0x4e, 0x11, 0xc2, 0x6b,
+        0xbb, 0xac, 0xe5, 0x23, 0xe3, 0x25, 0x58, 0x1c, 0x5e, 0xd7, 0x9a, 0x96, 0x1a, 0x51,
+        0x1e, 0xf6, 0x25, 0xc4,
+    ]);
+    env.mock_all_auths_allowing_non_root_auth();
+    let id = env.register(
+        wasm.as_slice(),
+        (&address(&env, 1), &supplier, &asset, 2 * U, FUNDING, FULFILLMENT, &terms),
+    );
+    let c = SakoProtectedAssetsClient::new(&env, &id);
+    c.accept(&supplier, &terms);
+    let deposit = U + 23;
+    c.contribute(&member, &deposit);
+    assert_eq!(c.participant(&member).unwrap().deposited, deposit);
+
+    let ledger = env.ledger().sequence();
+    let participant_key: Val = Key::Participant(member.clone()).into_val(&env);
+    let participant_key = xdr::ScVal::try_from_val(&env, &participant_key).unwrap();
+    let id_val: Val = id.clone().into_val(&env);
+    let id_xdr = xdr::ScVal::try_from_val(&env, &id_val).unwrap();
+    let mut snapshot = env.to_ledger_snapshot();
+    let mut matches = std::vec::Vec::new();
+    for (index, (key, (_, ttl))) in snapshot.ledger_entries.iter_mut().enumerate() {
+        if matches!(&**key, xdr::LedgerKey::ContractData(entry) if entry.key == participant_key) {
+            assert!(ttl.is_some());
+            *ttl = Some(ledger + 2);
+            matches.push(index);
+        }
+    }
+    assert_eq!(matches.len(), 1);
+    let open_snapshot = |snap| {
+        let mut env = Env::from_ledger_snapshot(snap);
+        env.set_config(EnvTestConfig { capture_snapshot_at_drop: false });
+        env.ledger().set_sequence_number(ledger + 3);
+        env.ledger().set_timestamp(FUNDING);
+        env.mock_all_auths_allowing_non_root_auth();
+        env
+    };
+    let expired = open_snapshot(snapshot.clone());
+    let expired_id = Address::try_from_val(&expired, &id_xdr).unwrap();
+    let expired_c = SakoProtectedAssetsClient::new(&expired, &expired_id);
+    assert_eq!(expired_c.status(), Status::Refundable);
+    assert!(matches!(expired_c.try_participant(&address(&expired, 4)), Ok(Ok(None))));
+    let archived = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        expired_c.try_participant(&address(&expired, 3))
+    }))
+    .expect_err("the local host must reject expired persistent data");
+    let diagnostic = archived
+        .downcast_ref::<std::string::String>()
+        .map(|s| s.as_str())
+        .or_else(|| archived.downcast_ref::<&str>().copied())
+        .unwrap_or_default();
+    assert!(diagnostic.contains("has been archived"), "{diagnostic}");
+
+    // The fixture emulates restored metadata, not a network restoration.
+    snapshot.ledger_entries[matches[0]].1 .1 = Some(ledger + 30);
+    let restored = open_snapshot(snapshot);
+    let restored_id = Address::try_from_val(&restored, &id_xdr).unwrap();
+    let restored_c = SakoProtectedAssetsClient::new(&restored, &restored_id);
+    let buyer = address(&restored, 3);
+    let named_supplier = address(&restored, 2);
+    let client = token_client(&restored, &usdc_token(&restored));
+    let member_record = restored_c.participant(&buyer).unwrap();
+    assert_eq!(member_record.deposited, deposit);
+    assert!(!member_record.refunded);
+    assert!(!member_record.approved);
+    assert_eq!(restored_c.status(), Status::Refundable);
+    assert_eq!(restored_c.order().funded, deposit);
+    assert_eq!(client.balance(&restored_id), deposit);
+    assert_eq!(client.balance(&named_supplier), 0);
+    assert_eq!(restored_c.refund(&buyer), deposit);
+    assert_eq!(restored_c.try_refund(&buyer), Err(Ok(Error::NotContributor)));
+    assert_eq!(restored_c.order().refunded, deposit);
+    assert_eq!(client.balance(&restored_id), 0);
+    assert_eq!(client.balance(&buyer), INITIAL_USDC as i128);
+    assert_eq!(client.balance(&named_supplier), 0);
+}
