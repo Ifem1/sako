@@ -1,3 +1,4 @@
+import {matchingReceipt} from './pending-journal.mjs';
 import {Address, Asset, Contract, Networks, Operation, TransactionBuilder, nativeToScVal, rpc} from '@stellar/stellar-sdk';
 export const network = Networks.TESTNET;
 export const server = new rpc.Server('https://soroban-testnet.stellar.org');
@@ -22,7 +23,7 @@ export async function send(key, op, {onPending,rpcServer=server,sleep=pause}={})
    const submitted=await rpcServer.sendTransaction(signed);
    if(submitted.hash===hash) {
      for(let i=0;i<45;i++){
-       const result=await rpcServer.getTransaction(hash);
+       const result=matchingReceipt(await rpcServer.getTransaction(hash),hash);
        if(result.status==='SUCCESS')return result;
        if(result.status==='FAILED'){
          const err=new Error('Stellar recorded a failed transaction: '+hash);

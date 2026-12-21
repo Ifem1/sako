@@ -7,8 +7,8 @@
 <header><a class="logo" href="/" aria-label="Sako home">Sako<span class="footer-mark" aria-hidden="true"> ✦</span></a><nav aria-label="Main navigation"><a href="/orders">My Orders</a><a href="/protected">Protected</a><a href="/judge" aria-current="page">For judges</a></nav></header>
 <main class="workspace judge-workspace">
   <p class="kicker">Stellar Hacks · Full Orbit</p>
-  <h1>Follow the money.</h1>
-  <p class="judge-intro">See what actually happens when a group pays together, from the first installment to a supplier payout or a refund.</p>
+  <h1>Fully funded doesn’t mean paid.</h1>
+  <p class="judge-intro">On a protected order, Soroban holds the group’s contributions until the supplier declares fulfillment and buyers who paid more than half the target approve.</p>
   <div class="judge-grid">
     <section class="trial judge-card">
       <p class="kicker">01 · Interactive simulation</p><h2>Try a trip installment</h2>
@@ -16,15 +16,15 @@
       <div class="judge-card-actions"><a class="judge-action" href="/orders#demo">Try the wallet-free demo <span aria-hidden="true">→</span></a></div>
     </section>
     <section class="trial judge-card">
-      <p class="kicker">02 · Live Stellar Testnet</p><h2>Check a protected payout</h2>
+      <p class="kicker">02 · Historical evidence · Stellar Testnet</p><h2>Check a protected payout</h2>
       <p>Full funding left 10 test XLM in the contract. The supplier declared fulfillment. Buyer approval then released the full amount.</p>
       <div class="judge-card-actions"><a class="judge-action" href="/protected#order=%7B%22id%22%3A%22CB3NVPIBA6AFL5APS35RBNJZQVLGC6CHSYRRIHDEEVL2VMHM6SN252WZ%22%2C%22manifest%22%3A%7B%22version%22%3A2%2C%22title%22%3A%22Group%20trip%3A%20protected%20booking%22%2C%22items%22%3A%5B%22Shared%20accommodation%22%5D%2C%22share%22%3Anull%7D%7D">Open the verified order <span aria-hidden="true">→</span></a>
       <a class="judge-proof" href="https://stellar.expert/explorer/testnet/tx/d1de97598092bdad257e20f2402f14c031890ecf84e47d22640d73204146039c">Full funding, no payout yet</a>
       <a class="judge-proof" href="https://stellar.expert/explorer/testnet/tx/0417997960290310985301caec6560d0675d3fc56d3c0a99abe23280ce0da500">See the payout receipt</a></div>
     </section>
     <section class="trial judge-card">
-      <p class="kicker">03 · Live Stellar Testnet</p><h2>Check a missed cutoff</h2>
-      <p>A separate order fully funded, but nobody approved payout by its cutoff. Two contributors reclaimed exactly 2 and 3 test XLM.</p>
+      <p class="kicker">03 · Historical evidence · Stellar Testnet</p><h2>Check a missed cutoff</h2>
+      <p>A separate order reached its funding target but missed its approval cutoff. Two contributors reclaimed exactly 2 and 3 test XLM.</p>
       <div class="judge-card-actions"><a class="judge-action" href="/protected#order=%7B%22id%22%3A%22CDLJCJDIY4SBFVG6ONUYH7JWCDRXC2USPAJMDIS74F6QZN32QPE6LNSX%22%2C%22manifest%22%3A%7B%22version%22%3A2%2C%22title%22%3A%22Group%20trip%3A%20missed%20fulfillment%22%2C%22items%22%3A%5B%22Shared%20accommodation%22%5D%2C%22share%22%3Anull%7D%7D">Open the refunded order <span aria-hidden="true">→</span></a>
       <p class="judge-proof"><a href="https://stellar.expert/explorer/testnet/tx/c4b76b6b2a2be99fbbac85e07bf23064ba74dba9691780ebb78c12c034e9c11d">First refund</a> · <a href="https://stellar.expert/explorer/testnet/tx/49febeff21f7badb91fe764e54d32d0db4d26cdfa8d981e1c3d7d8648a154268">Second refund</a></p></div>
     </section>
@@ -33,13 +33,13 @@
     <p class="kicker">Separate Stellar Testnet cases · official Circle USDC</p>
     <h2 id="usdc-proof-heading">Verify the same protection in USDC.</h2>
     <p>One protected order held 1 test USDC until approval. A different order missed its cutoff and refunded 0.2 and 0.3 test USDC to its contributors. Fees are still test XLM.</p>
-    <p class="judge-proof"><a href="/protected#order=%7B%22id%22%3A%22CDOZAJPTI6YNL7CAVEWUOIPKBQTY5QFW6JMQ55TDHOR7POPORETGEFGC%22%2C%22manifest%22%3A%7B%22version%22%3A3%2C%22title%22%3A%22Group%20trip%3A%20protected%20booking%22%2C%22items%22%3A%5B%22Shared%20accommodation%22%5D%2C%22share%22%3Anull%2C%22asset%22%3A%22USDC%22%7D%7D">Open the paid USDC order</a> · <a href="https://stellar.expert/explorer/testnet/tx/13e7d29951f3fd125a0182d6ab2bfb70ce098991daa5a3d0b51ca5f4e2b751bf">Payout receipt</a></p>
+    <p class="judge-proof"><a href="/protected#order=%7B%22id%22%3A%22CDOZAJPTI6YNL7CAVEWUOIPKBQTY5QFW6JMQ55TDHOR7POPORETGEFGC%22%2C%22manifest%22%3A%7B%22version%22%3A3%2C%22title%22%3A%22Group%20trip%3A%20protected%20booking%22%2C%22items%22%3A%5B%22Shared%20accommodation%22%5D%2C%22share%22%3Anull%2C%22asset%22%3A%22USDC%22%7D%7D">Open the paid USDC order</a> · <a href="https://stellar.expert/explorer/testnet/tx/08498dc199b8f123a4b48cf9036d7d01cd7fde5d16b22a851585abe2c431ce56">Full funding, no payout yet</a> · <a href="https://stellar.expert/explorer/testnet/tx/13e7d29951f3fd125a0182d6ab2bfb70ce098991daa5a3d0b51ca5f4e2b751bf">Payout receipt</a></p>
     <p class="judge-proof"><a href="/protected#order=%7B%22id%22%3A%22CBGHW5JA2O3QK3OQN6KFMTM3LR4WENPVFXNUS5QBIMQYH3GZP4BWHGBZ%22%2C%22manifest%22%3A%7B%22version%22%3A3%2C%22title%22%3A%22Group%20trip%3A%20missed%20fulfillment%22%2C%22items%22%3A%5B%22Shared%20accommodation%22%5D%2C%22share%22%3Anull%2C%22asset%22%3A%22USDC%22%7D%7D">Open the refunded USDC order</a> · <a href="https://stellar.expert/explorer/testnet/tx/5bf4dfaee0d59ba37612551e74d572c2c3dc6cbb50ae277eea928c7e153910c8">First refund</a> · <a href="https://stellar.expert/explorer/testnet/tx/0bfce6c54ecd577ea4dd8b91e00e8b9a2a2fa7c8e74b13238db0bcc68d1695e6">Second refund</a></p>
   </section>
   <section class="terms judge-technical" aria-labelledby="verify-heading">
     <h2 id="verify-heading">Run your own check.</h2>
-    <p>The interactive trip uses simulated credits. The other two steps open real Stellar Testnet orders and don’t need a wallet. A supplier declaration isn’t proof that physical goods were delivered.</p>
-    <p>For a fresh signed order, use a temporary or password-protected Stellar Testnet wallet with free test XLM. Never use a real-money wallet for this demo.</p>
+    <p>The trip simulation uses demo credits. The XLM and USDC examples are past Stellar Testnet transactions you can inspect without a wallet. A supplier declaration isn’t proof of delivery.</p>
+    <p>Fresh orders submit real Testnet transactions. Use a temporary or password-protected Testnet wallet with free test XLM for fees. Never use a real-money wallet for this demo.</p>
     <a href="/protected">Create a protected Testnet order</a> · <a href="https://github.com/Ifem1/sako/blob/main/EVIDENCE.md">Read the signed evidence and verification steps</a>
   </section>
 </main>

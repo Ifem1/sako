@@ -1,4 +1,6 @@
+import {protectedPendingKey as pendingKey,readPending,assertNoPending,writePending,removePending,matchingReceipt,expiredWithinRetainedHistory} from './pending-journal.mjs';
 import {prepareProtectedRestore,submitProtectedRestore} from './protected-restore.mjs';
+import {mountSupplierDiscovery} from './workspace-shell.mjs';
 import freighter from '@stellar/freighter-api';
 import {server} from './network.mjs';
 import {USDC_PUBLIC_ENABLED,USDC_TESTNET_ISSUER,USDC_TRUST_LIMIT,USDC_TRUST_FEE,termsAsset,readTestnetUsdc} from './protected-assets.mjs';
@@ -11,7 +13,6 @@ import {mountWalletVault} from './wallet-vault-ui.mjs';
 import {protectedAvailable,getVerifiedOrder,getVerifiedParticipation,parseProtectedFragment,protectedFragment,validateDraft,createProtected,submitProtectedAction,readProtectedReceipt,addOfficialUsdcTrustline,receiptUrl,createdOrderId,hashProgressNote,hashManifest} from './protected-network.mjs';
 
 const bookKey='sako.testnet.protected.saved';
-const pendingKey='sako.testnet.protected.pending';
 const receiptKey='sako.testnet.protected.receipts';
 const maxSaved=30;
 const amount=(value,asset='XLM')=>formatXlm(value)+' test '+asset;
@@ -45,8 +46,9 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     participation=getVerifiedParticipation,create=createProtected,submit=submitProtectedAction,receiptLookup=readProtectedReceipt,makeTemporaryWallet=newTemporaryTestnetWallet,quoteStorage=prepareProtectedRestore,restoreStorage=submitProtectedRestore,openVault,enabledUsdc=USDC_PUBLIC_ENABLED,trustline=addOfficialUsdcTrustline,readUsdc=address=>readTestnetUsdc(address,{rpcServer:server})}={}) {
   const el=id=>doc.getElementById(id);
   const status=msg=>{el('protectedStatus').textContent=msg;};
+  mountSupplierDiscovery(doc,host);
   const supplierRoute=host.location.pathname.replace(/\/$/,'')==='/supplier';
-  let current,order,wallet,personal,draft,pending,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote,vaultUI,trustCheckId=0,trustState;
+  let current,order,wallet,personal,draft,pending,pendingError,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote,vaultUI,trustCheckId=0,trustState;
   const thumb=value=>value?value.slice(0,6)+'…'+value.slice(-4):'';
   const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const disabled=msg=>!configured&&(status(msg??'Protected settlement is not configured in this build.'),true);
@@ -93,15 +95,22 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       supplierRoute?'No supplier links saved for this view. Paste the order link the organizer sent you.':
         'No saved protected orders. Create one or open a link and save it here.';
   }
+  const validPending=saved=>['create','accept','contribute','declare_fulfillment','approve','refund','restore_storage','usdc_trustline'].includes(saved.action)&&
+    Number.isSafeInteger(saved.expires)&&Number.isSafeInteger(saved.started);
   function renderPending() {
-    el('protectedPending').hidden=!pending;
+    el('protectedPending').hidden=!pending&&!pendingError;
+    el('checkProtectedPending').disabled=!!pendingError;
+    if(pendingError){
+      el('pendingInfo').textContent=pendingError;
+      el('pendingExplorer').removeAttribute('href');return;
+    }
     if(!pending)return;
     el('pendingInfo').textContent='Sako is waiting for a confirmed Stellar result for '+pending.action.replaceAll('_',' ')+'. It will not retry blindly.';
     el('pendingExplorer').href=receiptUrl(pending.hash);
   }
   function loadPending() {
-    const saved=getStore(host,pendingKey,null);
-    if(saved&&typeof saved.action==='string'&&/^[a-f0-9]{64}$/.test(saved.hash??'')&&Number.isSafeInteger(saved.expires))pending=saved;
+    try{pending=readPending(host,pendingKey,validPending);pendingError=undefined;}
+    catch(error){pending=undefined;pendingError=error.message;}
     renderPending();
   }
   function rememberedReceipt() {
@@ -196,6 +205,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   async function start() {
     allReceipts=getStore(host,receiptKey,{});
     loadPending();
+    host.addEventListener('storage',e=>{if(e.key===pendingKey||e.key===null){loadPending();renderTemporary();renderActions();}});
     el('protectedConfig').hidden=configured;
     el('settlementAssetChoice').hidden=!enabledUsdc;
     const picked=el('settlementAsset');
@@ -215,6 +225,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     });
     el('addUsdcTrustline').onclick=()=>busy(async()=>{
       if(!enabledUsdc||pending||trustState?.status!=='missing')return;
+      assertNoPending(host);
       const expected=trustState, signer=await connectWallet(true);
       if(expected.address!==signer.publicKey())throw Error('The wallet changed. Check its Testnet USDC trustline again.');
       const session=localSigner();
@@ -302,6 +313,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('editProtected').onclick=()=>{el('reviewProtected').hidden=true;el('createProtected').hidden=false;draft=null;status('');};
     el('signCreateProtected').onclick=()=>busy(async()=>{
       if(disabled()||!draft||pending)return;
+      assertNoPending(host);
       const savedDraft=draft;
       if(savedDraft.fundingDeadline<=Math.floor(Date.now()/1000)+45)throw Error('Funding deadline is too close. Edit the terms and review them again.');
       const signer=await connectWallet(true);
@@ -356,6 +368,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('confirmRestore').onclick=()=>busy(async()=>{
       const reviewed=storageQuote;
       if(!reviewed||reviewed.link!==current||pending||localSigner())return;
+      assertNoPending(host);
       const signer=await connectWallet(true);
       if(reviewed!==storageQuote||reviewed.link!==current||reviewed.plan.source!==signer.publicKey())
         throw Error('The order or wallet changed. Request a fresh storage quote.');
@@ -533,18 +546,19 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       enabledUsdc,
       async onPending(hash,expires) {
         const candidate={hash,expires,action,orderId,manifest,sourceWallet,started:Math.floor(Date.now()/1000)};
-        if(!putStore(host,pendingKey,candidate))throw Error('The browser could not save a pending transaction reference. Nothing was broadcast.');
+        await writePending(host,pendingKey,candidate);
         pending=candidate;renderPending();
       },
-      async onFinal(result){if(result.status==='FAILED')clearPending();},
+      async onFinal(result){if(result.status==='FAILED')await clearPending(result.txHash);},
     };
   }
-  function clearPending() {
-    putStore(host,pendingKey,null);pending=undefined;renderPending();
+  async function clearPending(hash) {
+    await removePending(host,pendingKey,hash,validPending);loadPending();
   }
   async function act(action,payload) {
     return busy(async()=>{
       if(!order||!current||pending||disabled())return;
+      assertNoPending(host);
       const link=current;
       const signer=await connectWallet(true);
       if(link!==current)throw Error('The open order changed. Review it before submitting.');
@@ -564,10 +578,9 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   }
   async function finalize(result) {
     if(!pending||result.status!=='SUCCESS')throw Error('Stellar did not report this submission as successful.');
-    const record=pending;
+    const record=pending;matchingReceipt(result,record.hash);
     if(record.action==='usdc_trustline'){
-      if(result.txHash!==record.hash)throw Error('Stellar returned a different trustline transaction hash.');
-      clearPending();
+      await clearPending(record.hash);
       el('usdcTrustReceipt').href=receiptUrl(record.hash);
       el('usdcTrustReceipt').hidden=false;
       const refreshed=record.sourceWallet===wallet?.publicKey()?await checkUsdcWallet(record.sourceWallet):undefined;
@@ -581,7 +594,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(!save(link,draft??{}))throw Error('Stellar confirmed the order but this browser could not save it. Check the transaction to recover its link.');
       host.history.pushState(null,'',path);
     }
-    rememberReceipt(id,record.action,record.hash);clearPending();
+    rememberReceipt(id,record.action,record.hash);await clearPending(record.hash);
     status('Confirmed on Stellar Testnet. The receipt is available.');
     if(record.action==='create'){await load({preserveStatus:true});}
     else if(current?.id===id) {
@@ -592,12 +605,13 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   }
   async function reconcile() {
     if(!pending||disabled())return;
-    const result=await receiptLookup(pending.hash);
+    const record=pending;
+    const result=matchingReceipt(await receiptLookup(record.hash),record.hash);
+    if(pending?.hash!==record.hash)return;
     if(result.status==='SUCCESS')return finalize(result);
-    if(result.status==='FAILED') {clearPending();status('Stellar recorded a failed transaction. Check the order before retrying.');return;}
-    const newest=Number(result.latestLedgerCloseTime),oldest=Number(result.oldestLedgerCloseTime);
-    if(result.status==='NOT_FOUND'&&newest>pending.expires+15&&oldest<=pending.started) {
-      clearPending();status('The transaction expired without appearing in retained Stellar records. Refresh the order before retrying.');return;
+    if(result.status==='FAILED') {await clearPending(record.hash);status('Stellar recorded a failed transaction. Check the order before retrying.');return;}
+    if(expiredWithinRetainedHistory(result,record.expires,record.started)) {
+      await clearPending(record.hash);status('The transaction expired without appearing in retained Stellar records. Refresh the order before retrying.');return;
     }
     status('Stellar has not confirmed the outcome yet. Wait, then check again.');
   }

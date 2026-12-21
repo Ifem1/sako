@@ -1,3 +1,4 @@
+import {immediatePendingKey as pendingKey,readPending,assertNoPending,writePending,removePending,matchingReceipt,expiredWithinRetainedHistory} from './pending-journal.mjs';
 import {Address, StrKey} from '@stellar/stellar-sdk';
 import freighter from '@stellar/freighter-api';
 import {deployOrder, contribute, refund, server} from './network.mjs';
@@ -20,7 +21,6 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   const el = id => doc.getElementById(id);
   const status = msg => { el('liveStatus').textContent = msg; };
   let wallet, shared, busy = false, refundQuote, orderTimer, pendingRead, readGeneration = 0;
-  const pendingKey='sako.testnet.v1.pending';
   const pendingBox=doc.createElement('section'), pendingCopy=doc.createElement('p'), pendingCheck=doc.createElement('button');
   const pendingExplorer=doc.createElement('a');
   pendingBox.hidden=true;pendingBox.className='terms';pendingBox.setAttribute('aria-label','Pending immediate order transaction');
@@ -28,15 +28,10 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   pendingExplorer.textContent='View on Stellar';
   pendingBox.append(pendingCopy,pendingCheck,doc.createTextNode(' · '),pendingExplorer);
   el('liveStatus').after(pendingBox);
-  function pendingRecord(){
-    try {
-      const raw=host.localStorage.getItem(pendingKey);
-      if(raw===null)return null;
-      const record=JSON.parse(raw);
-      if(!record||!/^[a-f0-9]{64}$/.test(record.hash)||!Number.isFinite(record.createdAt)||!Number.isFinite(record.expiresAt)||!['create','contribute','refund'].includes(record.kind)||!validManifest(record.link?.manifest)||(record.kind!=='create'&&!StrKey.isValidContract(record.link.id)))throw Error();
-      return record;
-    } catch {throw Error('Can’t verify the saved transaction record. Do not retry a payment in this browser.');}
-  }
+  const validPending=record=>Number.isSafeInteger(record.createdAt)&&Number.isSafeInteger(record.expiresAt)&&
+    ['create','contribute','refund'].includes(record.kind)&&validManifest(record.link?.manifest)&&
+    (record.kind==='create'||StrKey.isValidContract(record.link.id));
+  const pendingRecord=()=>readPending(host,pendingKey,validPending);
   function drawPending(){
     try {
       const current=pendingRecord();
@@ -44,23 +39,21 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
       if(current){pendingCopy.textContent='A previous Testnet '+current.kind+' transaction still needs checking. Sako will not resend it.';pendingExplorer.href='https://stellar.expert/explorer/testnet/tx/'+current.hash;}
     } catch(error){pendingBox.hidden=false;pendingCopy.textContent=error.message;pendingExplorer.removeAttribute('href');}
   }
-  function guardPending(){if(pendingRecord())throw Error('Check the saved transaction before signing another action.');}
+  function guardPending(){pendingRecord();assertNoPending(host);}
   function optionsFor(kind,link){
-    return {onPending(hash,expiresAt){
-      guardPending();
-      host.localStorage.setItem(pendingKey,JSON.stringify({kind,link,hash,expiresAt,createdAt:Math.floor(Date.now()/1000)}));
+    return {async onPending(hash,expiresAt){
+      await writePending(host,pendingKey,{kind,link,hash,expiresAt,createdAt:Math.floor(Date.now()/1000)});
       drawPending();
     }};
   }
-  function clearPending(hash){
-    if(pendingRecord()?.hash===hash){host.localStorage.removeItem(pendingKey);drawPending();}
+  async function clearPending(hash){
+    await removePending(host,pendingKey,hash,validPending);drawPending();
   }
   pendingCheck.onclick=()=>run(async ()=>{
     const record=pendingRecord();
     if(!record)return 'No pending transaction in this browser.';
-    const result=await receiptLookup(record.hash);
-    if(result.txHash!==record.hash)throw Error('Could not verify the returned transaction hash. Nothing was resent.');
-    if(result.status==='FAILED'){clearPending(record.hash);return 'Stellar recorded this transaction as failed. Refresh before trying again.';}
+    const result=matchingReceipt(await receiptLookup(record.hash),record.hash);
+    if(result.status==='FAILED'){await clearPending(record.hash);return 'Stellar recorded this transaction as failed. Refresh before trying again.';}
     if(result.status==='SUCCESS'){
       if(record.kind==='create'){
         const created={id:Address.fromScVal(result.returnValue).toString(),manifest:record.link.manifest};
@@ -68,16 +61,16 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
         host.history.pushState(null,'',orderUrl(created));
         await loadOrder();
       }
-      clearPending(record.hash);
+      await clearPending(record.hash);
       return confirmed(result,'Recovered the confirmed Testnet transaction. Nothing was resent.');
     }
-    const newest=Number(result.latestLedgerCloseTime),oldest=Number(result.oldestLedgerCloseTime);
-    if(result.status==='NOT_FOUND'&&newest>record.expiresAt+15&&oldest<=record.createdAt){
-      clearPending(record.hash);return 'The transaction expired without appearing in Stellar’s retained history.';
+    if(expiredWithinRetainedHistory(result,record.expiresAt,record.createdAt)){
+      await clearPending(record.hash);return 'The transaction expired without appearing in Stellar’s retained history.';
     }
     return 'The outcome is still unknown. Keep the reference and check again. Nothing was resent.';
   },false);
   drawPending();
+  host.addEventListener('storage',e=>{if(e.key===pendingKey||e.key===null)drawPending();});
   el('exampleLive').href = orderUrl(SAMPLE);
   let dashboardRun = 0, activeOrder, pendingDashboard, noticeFingerprint, personalIdentity;
   function setMeter(id,value) {
@@ -223,7 +216,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
       if (needWallet) await connect();
       status(await action());
     } catch (error) {
-      if(error.finalizedReceipt?.txHash)clearPending(error.finalizedReceipt.txHash);
+      if(error.finalizedReceipt?.txHash)await clearPending(error.finalizedReceipt.txHash);
       status(error.message || 'Sako could not finish this request.');
     } finally {
       busy = false;
@@ -330,7 +323,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
       await connect();
       status('Approve the testnet order in your wallet…');
       const result = await deployOrder(wallet,bytes(wasmHash),await digest(manifest),supplier,BigInt(target)*scale,deadline,optionsFor('create',{manifest}));
-      clearPending(result.txHash);
+      await clearPending(result.txHash);
       shared = {id:Address.fromScVal(result.returnValue).toString(),manifest};
       saveOrder(host,shared);
       host.history.pushState(null,'',orderUrl(shared));
@@ -354,7 +347,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     if (shared !== pending) throw Error('The open order changed. Review it before contributing.');
     status('Approve the testnet contribution in your wallet…');
     const result = await contribute(wallet,pending.id,amount,optionsFor('contribute',pending));
-    clearPending(result.txHash);
+    await clearPending(result.txHash);
     saveOrder(host,pending);
     if (shared !== pending) return 'Contribution confirmed for the previous order.';
     el('amount').value = '';
@@ -407,7 +400,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     const signer=await connect();
     if(wallet.publicKey()!==address) throw Error('The wallet changed. Check the refund amount for this account again.');
     const result = await refundOrder(signer??wallet,orderLink.id,optionsFor('refund',orderLink));
-    clearPending(result.txHash);
+    await clearPending(result.txHash);
     if (shared !== orderLink) return 'The refund confirmed on Stellar Testnet for the previous order.';
     clearRefundQuote(formatXlm(amount) + ' test XLM refunded. The receipt is below.');
     return confirmed(result,'Testnet refund confirmed.');

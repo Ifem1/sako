@@ -1,3 +1,4 @@
+import {matchingReceipt} from './pending-journal.mjs';
 import {simulationNeedsStorageRestore,transactionNeedsStorageRestore} from './protected-restore.mjs';
 import {Account, Address, Asset, Contract, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr} from '@stellar/stellar-sdk';
 import {network, server, pause} from './network.mjs';
@@ -172,7 +173,7 @@ async function finishProtectedOperation(signer,tx,{rpcServer,onPending,onFinal,s
     const submitted=await rpcServer.sendTransaction(signed);
     if (submitted.hash!==hash) throw Error('Receipt hash could not be verified.');
     for(let i=0;i<18;i++) {
-      const check=await rpcServer.getTransaction(hash);
+      const check=matchingReceipt(await rpcServer.getTransaction(hash),hash);
       if (check.status==='SUCCESS'||check.status==='FAILED') {result=check;break;}
       if (submitted.status==='ERROR' || submitted.status==='TRY_AGAIN_LATER') break;
       await sleep(1100);

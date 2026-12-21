@@ -1,6 +1,6 @@
 # Verified Stellar Testnet evidence
 
-Two independent protected orders were exercised on Stellar Testnet with fresh faucet-funded wallets, using the Stellar SDK, not the Varial popup. Paid and refunded states were also read without an app wallet from the separate Vercel preview. Contract compilation was byte-identical across two separate paths. At the time of verification, all 17 independent ledger checks passed.
+The following historical V2 cases cover two protected XLM orders created with fresh faucet-funded Testnet wallets and signed using the Stellar SDK, not a native wallet popup. The hosted app also read the final paid and refunded states without a wallet. The V2 contract build matched the deployed WASM. The independent XLM verifier passed all 17 checks at the time of the run.
 
 | Observed outcome | Evidence |
 |---|---|
@@ -22,6 +22,10 @@ node scripts/protected-link.mjs evidence/protected-testnet.json settled
 ```
 
 The outcome checks make no claim of proof of delivery, assurance of long-term availability, SDK-free signing, or suitability for any real funds.
+
+## Standard XLM (V1)
+
+The original immediate-settlement mode is preserved separately. See the [WASM upload](https://stellar.expert/explorer/testnet/tx/0786bd4d40515046740051037d816a81a50d4471aef0e33cf3ebaa354ab9b347), [two-wallet order creation](https://stellar.expert/explorer/testnet/tx/f9c20dbc1a6c257e521a049a1e93597725fce587476eb77cf8c6e2a13a70daa7), [final contribution and payout](https://stellar.expert/explorer/testnet/tx/8d9e1cd8e79a5d39b10031c773de7458eb8fd01741fcf42b8d0f7688ab58ee23), and [separate 1.2345678 test XLM deadline refund](https://stellar.expert/explorer/testnet/tx/dd427182c10466be45bdd55a6a5beac835661930a23f892846498cfb28e0039d).
 
 ## No-extension browser wallet evidence
 
@@ -47,7 +51,7 @@ The public [SDK evidence packet](evidence/SDK_LIFECYCLE.md) and its three journa
 
 ## Official Testnet USDC (V3)
 
-The official Circle credit, explicit trustline, [1 test USDC protected payout](https://stellar.expert/explorer/testnet/tx/13e7d29951f3fd125a0182d6ab2bfb70ce098991daa5a3d0b51ca5f4e2b751bf) and [0.2](https://stellar.expert/explorer/testnet/tx/5bf4dfaee0d59ba37612551e74d572c2c3dc6cbb50ae277eea928c7e153910c8) and [0.3](https://stellar.expert/explorer/testnet/tx/0bfce6c54ecd577ea4dd8b91e00e8b9a2a2fa7c8e74b13238db0bcc68d1695e6) test USDC refunds from a separate cutoff order were verified with the pinned V3 contract, full balance reconciliation and the official Stellar Asset Contract. See [asset identity, history and instructions](USDC_PREVIEW.md) and the [public receipt registry](evidence/official-usdc-testnet.json). The first faucet acknowledgment and preflight-congested pilot are not counted as terminal proof.
+The official Circle credit, explicit trustline, [1 test USDC protected payout](https://stellar.expert/explorer/testnet/tx/13e7d29951f3fd125a0182d6ab2bfb70ce098991daa5a3d0b51ca5f4e2b751bf) and [0.2](https://stellar.expert/explorer/testnet/tx/5bf4dfaee0d59ba37612551e74d572c2c3dc6cbb50ae277eea928c7e153910c8) and [0.3](https://stellar.expert/explorer/testnet/tx/0bfce6c54ecd577ea4dd8b91e00e8b9a2a2fa7c8e74b13238db0bcc68d1695e6) test USDC refunds from a separate cutoff order were verified with the pinned V3 contract, full balance reconciliation and the official Stellar Asset Contract. See [asset identity, history and instructions](USDC.md) and the [public receipt registry](evidence/official-usdc-testnet.json). Faucet acknowledgment alone is not proof of credit. Likewise, a trustline or preflight is not proof of settlement. The verifier reconciles the recorded payout, both individual refunds and the resulting escrow balances.
 
 ```sh
 node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json --official-usdc

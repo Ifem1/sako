@@ -43,7 +43,7 @@ test('V3 create pins USDC and the separately versioned code even if a caller sup
     getAccount:async address=>new Account(address,'99'),
     prepareTransaction:async tx=>{constructor=tx.operations[0].func.createContractV2();return tx;},
     sendTransaction:async tx=>({hash:tx.hash().toString('hex'),status:'PENDING'}),
-    getTransaction:async()=>({status:'SUCCESS'}),
+    getTransaction:async hash=>({status:'SUCCESS',txHash:hash}),
  };
  await createProtected(signer,draft,{rpcServer,enabledUsdc:true,wasmHash:'b'.repeat(64)});
  assert.equal(constructor.executable().wasmHash().toString('hex'),USDC_V3_WASM_HASH);
@@ -110,7 +110,7 @@ test('a USDC-scoped local approval signs only the pinned USDC constructor and ke
     getAccount:async address=>new Account(address,'99'),
     prepareTransaction:async tx=>tx,
     sendTransaction:async tx=>{sent.push(tx);return {hash:tx.hash().toString('hex'),status:'PENDING'};},
-    getTransaction:async()=>({status:'SUCCESS'}),
+    getTransaction:async hash=>({status:'SUCCESS',txHash:hash}),
  };
  const approval={action:'create',asset:'USDC',amount:localDraft.target,digest,...localDraft};
  wallet.arm(approval);

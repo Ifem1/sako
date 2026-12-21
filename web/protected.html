@@ -162,6 +162,17 @@
       <div id="refundProtected" hidden><p id="protectedRefundAmount"></p><button id="claimProtected" type="button">Claim my refund</button></div>
     </section>
   </section>
+  <section class="terms" id="supplierDiscovery" hidden aria-labelledby="supplierDiscoveryTitle">
+    <h2 id="supplierDiscoveryTitle">Find orders from an organizer</h2>
+    <p>Already know the organizer’s public Testnet address? Find recent protected orders that name your wallet, even if you have not accepted yet.</p>
+    <form>
+      <label>Organizer’s public Testnet address<input name="organizer" placeholder="G…" autocomplete="off" spellcheck="false" required></label>
+      <label>Supplier’s public Testnet address<input name="supplier" placeholder="G…" autocomplete="off" spellcheck="false" required></label>
+      <button type="submit">Find matching orders</button>
+    </form>
+    <p class="hint" role="status"></p><ul class="utility-list"></ul>
+    <p class="hint">Read-only, not a complete inbox. Searches up to 60 recent transactions and 10 candidate contracts. The organizer’s address is used to find recent quotes; the supplier address is checked against verified order terms. Neither address is saved by this lookup. Ask the organizer for the original invite to check private item details or take action.</p>
+  </section>
   <section class="terms" id="protectedSavedSection" aria-labelledby="savedTitle">
     <h2 id="savedTitle">Saved protected orders</h2><p class="hint" id="savedHint">Links saved on this device. Connect a wallet to see your actions in an order.</p>
     <div id="protectedSaved" class="saved-grid"></div>

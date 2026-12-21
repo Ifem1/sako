@@ -67,7 +67,7 @@ test('only connected supplier sees accept; buyer sees contribution after transit
    submit:async(_signer,current,action,payload,options)=>{
      acceptCalled={current,action,payload};
      await options.onPending('1'.repeat(64),Math.floor(Date.now()/1000)+30);
-     status='Collecting';return {status:'SUCCESS'};
+     status='Collecting';return {status:'SUCCESS',txHash:'1'.repeat(64)};
    }});
  await s.click('protectedConnect');
  assert.equal(s.e('supplierAccept').hidden,false);
@@ -89,7 +89,7 @@ test('fully-funded order is still held; approval requires a deliberate check and
    lookup:async()=>({...base(stage),funded:target,...(stage==='Fulfilled'?{fulfillment_hash:Uint8Array.from({length:32},()=>1)}:{})}),
    participation:async()=>({paid:30_000_000n,approved:stage==='Settled'}),
    submit:async(_signer,_current,action,_payload,options)=>{
-     assert.equal(action,'approve');sent++;await options.onPending('2'.repeat(64),Math.floor(Date.now()/1000)+30);stage='Settled';return {status:'SUCCESS'};
+     assert.equal(action,'approve');sent++;await options.onPending('2'.repeat(64),Math.floor(Date.now()/1000)+30);stage='Settled';return {status:'SUCCESS',txHash:'2'.repeat(64)};
    }});
  await click('protectedConnect');
  assert.match(text('protectedPhase'),/still held/);
@@ -129,7 +129,7 @@ test('storage recovery is a separate quoted, explicit action; a guest view never
   restoreStorage:async (reviewed,opts)=>{
    assert.equal(reviewed,plan);
    assert.equal(await opts.authorize(plan),true);
-   signed++; await opts.onPending('3'.repeat(64),plan.expiresAt);return {status:'SUCCESS'};
+   signed++; await opts.onPending('3'.repeat(64),plan.expiresAt);return {status:'SUCCESS',txHash:'3'.repeat(64)};
   },submit:async()=>{financial++;}});
  assert.equal(quoted,0);assert.equal(signed,0);
  assert.equal(f.e('viewProtected').hidden,true);

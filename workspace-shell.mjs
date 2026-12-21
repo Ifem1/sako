@@ -207,7 +207,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
       if(!isPublicKey(key)){status.textContent='Enter a valid public Stellar address starting with G.';return;}
       account.run.disabled=true;status.setAttribute('aria-busy','true');status.textContent='Checking recent transactions and Sako contract identities on Stellar Testnet…';
       try{
-        const result=await discoveryLookup(key,{includeCurrent:mode!=='history'});
+        const result=await discoveryLookup(key,{includeCurrent:mode!=='history',includeParticipation:mode==='orders'});
         if(current!==generation)return;
         maybeRemember(key);
         const titles=new Map(protectedLinks(host).map(row=>[row.id,row]));
@@ -230,7 +230,10 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
             else if(row.current?.paid===true)detail+=' · Paid to supplier';
             else if(!row.current)detail+=' · Current order state unavailable';
             item.append(make('strong',saved?.manifest.title??name),p(detail,'route-meta'));
-            if(row.observedInstallments>0n)item.append(p(amountLabel(row.observedInstallments,asset)+' contributed in this history sample.','route-meta'));
+            if(mode==='orders'&&row.kind==='protected'&&row.current?.status!=='Refundable'&&row.personal?.paid!==undefined){
+              item.append(p(amountLabel(row.personal.paid,asset)+' personally contributed, verified on Stellar.'+
+                (row.personal.approved?' Fulfillment approval recorded.':''),'route-meta'));
+            }else if(row.observedInstallments>0n)item.append(p(amountLabel(row.observedInstallments,asset)+' contributed in this history sample.','route-meta'));
             if(mode==='refunds'){
               if(typeof row.claimable==='bigint')item.append(p(amountLabel(row.claimable,asset)+' currently claimable for this address.','route-meta'));
               else if(row.kind==='standard')item.append(p('Use the original Standard invite to check the current claim.','route-meta'));
@@ -376,4 +379,70 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
 if(typeof document!=='undefined') {
   mountProtectedDashboard(document,window);
   mountWorkspace(document,window);
+}
+
+const supplierActions={
+  AwaitingAcceptance:'Review the original terms and accept if you agree.',
+  Collecting:'Waiting for contributions from the group.',
+  Funded:'Ready for you to declare fulfillment. Funds remain held.',
+  Fulfilled:'Waiting for contributor approval. Funds remain held.',
+  Settled:'Payment completed.',
+  Refundable:'Deadline missed. Eligible contributors can claim their refunds.',
+};
+
+// Known-organizer discovery never searches automatically or uploads invite terms.
+export function mountSupplierDiscovery(doc,host,{discoveryLookup=discoverWalletOrders}={}){
+  const root=doc.getElementById('supplierDiscovery');
+  if(!root||host.location.pathname.replace(/\/$/,'')!=='/supplier')return;
+  root.hidden=false;
+  const form=root.querySelector('form'), status=root.querySelector('[role=status]'), output=root.querySelector('ul');
+  const organizer=form.elements.organizer,supplier=form.elements.supplier,button=form.querySelector('button');
+  const {make,a,p}=nodes(doc);
+  let generation=0;
+  form.oninput=()=>{
+    generation++;
+    output.replaceChildren();
+    status.textContent='';
+    status.setAttribute('aria-busy','false');
+    button.disabled=false;
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const from=organizer.value.trim(),to=supplier.value.trim(),current=++generation;
+    output.replaceChildren();
+    if(!isPublicKey(from)||!isPublicKey(to)){
+      status.textContent='Enter both public Stellar Testnet wallet addresses beginning with G.';
+      return;
+    }
+    if(from===to){
+      status.textContent='The organizer and supplier must use different wallets.';
+      return;
+    }
+    button.disabled=true;
+    status.setAttribute('aria-busy','true');
+    status.textContent='Checking recent order creations and their supplier on Stellar Testnet…';
+    try {
+      const result=await discoveryLookup(from,{supplierAddress:to});
+      if(current!==generation)return;
+      for(const row of result.orders){
+        const item=make('li'), snapshot=row.current, saved=protectedLinks(host).find(link=>link.id===row.id);
+        item.append(make('strong',saved?.manifest.title??'Protected order '+row.id.slice(0,8)+'…'),
+          p((states[snapshot.status]??'Status unavailable')+' · '+formatXlm(snapshot.funded)+' / '+amountLabel(snapshot.target,row.asset)+' funded','route-meta'),
+          p(supplierActions[snapshot.status]??'','route-meta'),
+          ...(saved?[a('Open saved supplier invite ↗',hrefFor(saved,true))]:[]),
+          a('Inspect contract ↗','https://stellar.expert/explorer/testnet/contract/'+row.id,true));
+        output.append(item);
+      }
+      const count=result.orders.length;
+      status.textContent=(count?'Found '+count+' matching protected '+(count===1?'order.':'orders.'):'No matching protected orders found in this scan.')+
+        ' Checked '+result.sampleSize+' recent organizer transactions.'+
+        (result.hasMore||result.omitted?' Older or additional orders may be outside this scan.':'')+
+        (result.unavailable?' Some candidate contracts or states were unavailable.':'')+
+        (result.issue?' '+result.issue:'');
+    } catch(error) {
+      if(current===generation)status.textContent=error.message;
+    } finally {
+      if(current===generation){button.disabled=false;status.setAttribute('aria-busy','false');}
+    }
+  };
 }
