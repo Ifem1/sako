@@ -12,4 +12,3 @@ export RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=/sako-cargo --remap-path-prefi
 
 cd -- "$repo_dir"
 cargo +1.90.0 build --release --target wasm32v1-none --locked --manifest-path contract-v2/Cargo.toml "$@"
-

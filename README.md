@@ -6,6 +6,20 @@ Built for **Stellar Hacks: Full Orbit**. Sako grew out of a group trip that fell
 
 [Live app](https://sako-group-orders.vercel.app/) · [Try the trip dashboard](https://sako-group-orders.vercel.app/orders#demo) · [Testnet payout](https://stellar.expert/explorer/testnet/tx/8d9e1cd8e79a5d39b10031c773de7458eb8fd01741fcf42b8d0f7688ab58ee23) · [Testnet refund](https://stellar.expert/explorer/testnet/tx/dd427182c10466be45bdd55a6a5beac835661930a23f892846498cfb28e0039d)
 
+## Protected settlement candidate
+
+Standard orders pay when the target is reached. **Protected orders do not.** The supplier signs the exact quote before anyone funds it. Once the target is reached, the money stays in the contract. The supplier declares fulfillment, then contributors who together paid **more than half** of the target must approve before the contract pays the named supplier. If funding or approval misses the applicable cutoff, individual contributors can claim their own payment. This is not identity checks, a delivery guarantee or one-person-one-vote.
+
+The release candidate is developed separately from the current public site and uses Stellar Testnet only. [Verified Testnet receipts](EVIDENCE.md) · [Judge walkthrough](JUDGES.md) · [Architecture](ARCHITECTURE.md) · [Security limits](SECURITY.md) · [Acceptance checks](ACCEPTANCE.md).
+
+```sh
+./contract-v2/build-wasm.sh
+cargo +1.90.0 test --locked --manifest-path contract-v2/Cargo.toml
+node scripts/verify-protected-evidence.mjs evidence/protected-testnet.json
+```
+
+The expected protected contract hash is `728c1b82d37f9e129d299e35690257c266d8fa25e912b8f83348f03ed24be276`. This differs from the historical immediate-settlement contract hash. The two versions have separate routes and source. The protected build uses bounded renewals on writes; persistent entries can still archive. The UI does not claim an unavailable archived contribution is zero. No USDC, early withdrawal, arbitration, real-money support or verified native-wallet popup is claimed.
+
 ## 60-second judge walkthrough (no wallet)
 
 1. **Try installments.** Open the [trip dashboard](https://sako-group-orders.vercel.app/orders#demo) and click **Add demo credits**. The group goes from 2,100 to 2,225 of 5,000; your share goes from 50 to 175 of 500. Open **Updates** to see the remaining 325 credits.
