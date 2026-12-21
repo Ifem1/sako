@@ -1,7 +1,7 @@
 name: Verify Sako
 on:
   push:
-    branches: [main, protected-settlement, final-completion]
+    branches: [main, protected-settlement, final-completion, final-submission-candidate]
   pull_request:
     branches: [main]
   workflow_dispatch:
