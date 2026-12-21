@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Account,Address,Keypair,Networks,Operation,SorobanDataBuilder,StrKey,TransactionBuilder,nativeToScVal,xdr} from '@stellar/stellar-sdk';
+import {USDC_V3_WASM_HASH} from '../protected-assets.mjs';
+import {newScopedTestnetWallet} from '../test-wallet.mjs';
+import {connectTestnetWallet} from '../wallet.mjs';
 import {protectedWasmHash} from '../protected-code.mjs';
 import {inspectStorageSimulation,prepareProtectedRestore,simulationNeedsStorageRestore,submitProtectedRestore,transactionNeedsStorageRestore} from '../protected-restore.mjs';
 
@@ -167,4 +170,41 @@ test('concurrent buttons can never consume one authorization plan twice',async()
   assert.deepEqual(all.map(x=>x.status),['fulfilled','rejected']);
   assert.equal(count,1);
   assert.equal(f.logs.filter(x=>x==='sent').length,1);
+});
+
+test('USDC V3 quote is pinned to V3 code and refuses either version substitution',async()=>{
+  const v3=xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash:Buffer.from(USDC_V3_WASM_HASH,'hex')}));
+  const v3Probe=integrated({ro:[v3,instance]});
+  const f=fixture({probe:v3Probe});
+  assert.equal((await prepareProtectedRestore(f.args,f.options)).kind,'unavailable');
+  assert.equal(inspectStorageSimulation(integrated(),{...f.args,version:3}).kind,'unavailable');
+  const quoted=await prepareProtectedRestore({...f.args,version:3},f.options);
+  assert.equal(quoted.version,3);
+  assert.deepEqual(quoted.entries,['your contribution record']);
+  assert.deepEqual(f.logs,['invokeHostFunction','invokeHostFunction','restoreFootprint']);
+  await assert.rejects(prepareProtectedRestore({...f.args,version:1},f.options),/supported protected order/);
+});
+
+test('embedded wallet can sign a scoped V3 storage recovery but refuses a changed intent',async()=>{
+  const v3=xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash:Buffer.from(USDC_V3_WASM_HASH,'hex')}));
+  const f=fixture({probe:integrated({ro:[v3,instance]})});
+  const reviews=[];
+  const local=newScopedTestnetWallet(owner,{funded:async()=>({already:true}),confirm:async info=>{reviews.push(info);return true;}});
+  await local.confirmFunding();
+  const signer=await connectTestnetWallet(local.provider);
+  const plan=await prepareProtectedRestore({...f.args,version:3},f.options);
+  local.arm({action:'restore_storage',asset:'USDC',orderId,hash:plan.hash,entries:plan.entries});
+  const receipt=await submitProtectedRestore(plan,{...f.options,signer,authorize:()=>true});
+  assert.equal(receipt.status,'SUCCESS');
+  assert.deepEqual(reviews.map(({action,fee,entries})=>({action,fee,entries})),[
+    {action:'restore_storage',fee:fees,entries:['your contribution record']},
+  ]);
+  assert.equal(f.logs.filter(x=>x==='sent').length,1);
+
+  const changed=fixture({probe:integrated({ro:[v3,instance]})});
+  const second=await prepareProtectedRestore({...changed.args,version:3},changed.options);
+  local.arm({action:'restore_storage',asset:'USDC',orderId,hash:'00'.repeat(32),entries:second.entries});
+  await assert.rejects(submitProtectedRestore(second,{...changed.options,signer,authorize:()=>true}),/declined/);
+  assert.ok(!changed.logs.includes('sent'));
+  assert.equal(reviews.length,1);
 });

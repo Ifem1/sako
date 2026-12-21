@@ -22,6 +22,7 @@ export interface RestorePlan {
  readonly kind:'archive-restore';
  readonly network:'Stellar Testnet';
  readonly orderId:string;
+ readonly version:2|3;
  readonly source:string;
  readonly entries:readonly string[];
  readonly feeStroops:string;
@@ -29,7 +30,7 @@ export interface RestorePlan {
  readonly hash:string;
 }
 export type RecoveryCheck=RestorePlan|{kind:'readable'|'not-recorded'|'unavailable';reason?:string};
-export function quoteStorageRecovery(scope:{orderId:string;source:string;participant?:string}, options?:{rpcServer?:rpc.Server}):Promise<RecoveryCheck>;
+export function quoteStorageRecovery(scope:{orderId:string;source:string;participant?:string;version?:2|3}, options?:{rpcServer?:rpc.Server}):Promise<RecoveryCheck>;
 export function restoreStorage(plan:RestorePlan, options:{
  signer:ProtectedSigner; authorize:(plan:RestorePlan)=>boolean|Promise<boolean>;
  onPending:(hash:string,expiresAt:number)=>void|Promise<void>;

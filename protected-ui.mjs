@@ -136,6 +136,8 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('fundTemporaryWallet').disabled=runBusy||!!pending||!temporary||temporary.funded;
     el('discardTemporaryWallet').disabled=runBusy||!!pending;
     el('protectedConnect').disabled=runBusy||!!localSigner();
+    el('protectedDisconnect').hidden=!wallet||!!localSigner();
+    el('protectedDisconnect').disabled=runBusy;
     vaultUI?.render();
     if (temporary) {
       el('temporaryAddress').value=temporary.address;
@@ -179,9 +181,10 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     const fields=[['Local testnet wallet',info.owner],['Maximum network fee',formatXlm(info.fee)+' test XLM']];
     if(info.orderId)fields.push(['Order contract',info.orderId]);
     if(info.supplier)fields.push(['Supplier wallet',info.supplier]);
+    if(info.action==='restore_storage')fields.push(['Storage scope',info.entries.join(', ')]);
     if(info.action==='usdc_trustline')fields.push(['Official Circle Testnet issuer',USDC_TESTNET_ISSUER],['Receive limit',USDC_TRUST_LIMIT+' test USDC']);
     if(info.amount!==undefined)fields.push([info.action==='create'?'Group target (not charged now)':'Amount',amount(info.amount,info.asset)]);
-    return reviewTemporary(info.label,info.action==='usdc_trustline'?'No USDC is moved. Creating a trustline may increase the minimum test XLM reserve.':'Only Stellar Testnet will be used. Check the action and maximum fee before signing.',fields,'Sign testnet transaction');
+    return reviewTemporary(info.label,info.action==='usdc_trustline'?'No USDC is moved. Creating a trustline may increase the minimum test XLM reserve.':info.action==='restore_storage'?'Storage only. This cannot pay the supplier, move contributions or claim a refund.':'Only Stellar Testnet will be used. Check the action and maximum fee before signing.',fields,'Sign testnet transaction');
   }
   function endTemporary() {
     if(!temporary)return;
@@ -290,6 +293,16 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       catch{el('temporaryAddress').focus();el('temporaryAddress').select();status('Copy the selected public testnet address.');}
     });
     el('protectedConnect').onclick=()=>busy(async()=>{await connectWallet();await refresh();renderSaved();status('Wallet connected on Stellar Testnet. Nothing was signed.');});
+    el('protectedDisconnect').onclick=()=>busy(async()=>{
+      if(!wallet||localSigner())return;
+      wallet=personal=trustState=undefined;trustCheckId++;
+      el('approvalAck').checked=false;
+      el('protectedConnect').textContent='Connect testnet wallet';
+      clearStorageQuote();renderTemporary();renderActions();renderSaved();
+      status('Wallet disconnected from Sako. Public data and saved transaction references are still available.');
+      el('protectedConnect').disabled=false;
+      el('protectedConnect').focus();
+    });
     el('refreshProtected').onclick=()=>busy(async()=>{await refresh();status('Order refreshed from Stellar Testnet.');});
     el('openProtected').onsubmit=e=>{
       e.preventDefault();
@@ -341,12 +354,11 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(!current||pending||disabled())return;
       const link=current;
       clearStorageQuote();
-      if(localSigner())throw Error('For storage recovery, switch to a Varial Testnet wallet. Local wallets sign ordinary order actions only.');
       const signer=await connectWallet(true);
       if(link!==current)throw Error('The open order changed. Open it again before checking storage.');
       const source=signer.publicKey();
       const participant=el('restoreScope').value==='participant'?source:undefined;
-      const plan=await quoteStorage({orderId:link.id,source,participant});
+      const plan=await quoteStorage({orderId:link.id,source,participant,version:link.manifest.version});
       if(link!==current||source!==wallet?.publicKey())return;
       const msg=el('restoreMessage');
       if(plan.kind!=='archive-restore'){
@@ -367,15 +379,17 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     });
     el('confirmRestore').onclick=()=>busy(async()=>{
       const reviewed=storageQuote;
-      if(!reviewed||reviewed.link!==current||pending||localSigner())return;
+      if(!reviewed||reviewed.link!==current||pending)return;
       assertNoPending(host);
       const signer=await connectWallet(true);
       if(reviewed!==storageQuote||reviewed.link!==current||reviewed.plan.source!==signer.publicKey())
         throw Error('The order or wallet changed. Request a fresh storage quote.');
-      const result=await restoreStorage(reviewed.plan,{
+      const perform=()=>restoreStorage(reviewed.plan,{
         signer,authorize:async plan=>storageQuote===reviewed&&reviewed.plan===plan&&current===reviewed.link,
         ...txOptions('restore_storage',reviewed.link.id,reviewed.link.manifest),
       });
+      const result=localSigner()?await withTemporaryApproval({action:'restore_storage',orderId:reviewed.link.id,
+        asset:termsAsset(reviewed.link.manifest).symbol,hash:reviewed.plan.hash,entries:reviewed.plan.entries},perform):await perform();
       clearStorageQuote();
       await finalize(result);
     });
@@ -421,8 +435,8 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     if(!host.location.hash)return;
     try { current=parseProtectedFragment(host.location.hash); }
     catch(err){status(err.message);el('openProtected').hidden=false;return;}
-    if(!configured)return;
-    el('storageRecovery').hidden=current.manifest.version!==2;
+    if(!configured||(!enabledUsdc&&current.manifest.version===3))return;
+    el('storageRecovery').hidden=false;
     try {await refresh();} catch(err){status(err.message);}
   }
   async function connectWallet(expectSame=false) {
@@ -598,9 +612,21 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     status('Confirmed on Stellar Testnet. The receipt is available.');
     if(record.action==='create'){await load({preserveStatus:true});}
     else if(current?.id===id) {
-      await refresh();
-      if(order)save(link,order);
-      renderSaved();
+      if(record.action==='restore_storage'){
+        try {
+          await refresh();
+          if(order)save(link,order);
+          renderSaved();
+          status(personal?'Storage-only transaction confirmed. Order and wallet records were rechecked; no payment was made.':
+            'Storage-only transaction confirmed. Your wallet record is not yet verified. Refresh before taking any financial action.');
+        } catch {
+          status('Storage-only transaction confirmed. The order could not yet be verified. Refresh before taking any financial action.');
+        }
+      } else {
+        await refresh();
+        if(order)save(link,order);
+        renderSaved();
+      }
     }
   }
   async function reconcile() {

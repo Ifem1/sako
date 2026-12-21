@@ -6,7 +6,7 @@ A guest can inspect terms, funding, state, and receipts without any wallet. The 
 |---|---|---|
 | Temporary wallet | Current Sako tab's memory after consent | The account is no longer recoverable. |
 | Saved encrypted wallet | Encrypted local browser storage. Plain key is in application memory only while unlocked. | Wallet locks. Unlock later on this browser or import an encrypted backup with the passphrase. |
-| Varial | The installed browser extension | Handled by Varial. Use Varial for storage restoration. |
+| Varial | The installed browser extension | Handled by the wallet provider; Sako does not have its keys. |
 
 ## Try the saved Testnet wallet
 
@@ -22,7 +22,7 @@ A guest can inspect terms, funding, state, and receipts without any wallet. The 
 - Only the encrypted record is saved or backed up. Passphrase and plaintext key never go to Sako servers or RPC. There is no recovery-phrase or external private-key import in the UI. The client checks Sako's authenticated backup structure; it does not independently attest who generated an imported file.
 - The unlocked wallet drops its signer on lock, page exit or the five-minute inactivity timer. JavaScript cannot guarantee immediate zeroization of every memory copy. A strong unique passphrase is necessary to protect the encrypted file. There is no password-reset or support recovery for missing passphrases, backups or cleared browser data.
 - This is a hackathon Testnet tool, not a security-audited real-money wallet. A compromised browser/device, extension, hosting origin or app code could access local inputs or the wallet while unlocked. Never fund these addresses on mainnet; the app cannot stop an external sender from misusing a public address.
-- Restoring the encrypted wallet restores access to the same address, not missing or reset Testnet ledger data. Archive restoration requires Varial; the temporary and encrypted signers reject restoration and other non-order operations.
+- Restoring the encrypted wallet restores access to the same address, not missing or reset Testnet ledger data. Protected V2 and V3 storage recovery is a separate, fee-reviewed Testnet operation. Funded local and compatible extension wallets can sign only after explicit review; live archival restoration is still unverified.
 
 ## Verification
 

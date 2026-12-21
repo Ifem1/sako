@@ -1,6 +1,6 @@
 # Sako protected settlement acceptance
 
-Historical baseline: `68c9164547de7ff1f079dd66c09cb9906157b446`. Protected settlement has since shipped to production; verify the current production revision separately from this table. The existing order and refund design remain supported. A demo run, local tests, signed Testnet receipts, and a hosted guest walkthrough are separate kinds of proof.
+Baseline for this release review: `ca772300b07b8086e9832707bdd9248310a7692f`. Verify the production Git revision independently. Simulation, controlled tests, live read-only queries and signed Testnet receipts are separate kinds of proof.
 
 | ID | Priority | Requirement | Where and how to check | Baseline / release gate |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ Historical baseline: `68c9164547de7ff1f079dd66c09cb9906157b446`. Protected settl
 | S08 | P0 | Unavailable/archived information cannot be presented as a verified zero or followed by a signature request | Safe reads in SDK, unavailable UI, TTL tests; separately label live restoration evidence | Separate storage-only recovery and fail-closed responses tested; real archive restoration not verified |
 | S09 | P0 | Guest can inspect verified terms and status; clear supplier/contributor next action | Fresh signed-out browser on desktop and mobile, including v1 route regressions | Hosted preview showed both outcomes without a wallet; 360/390/430/768px frames were readable with no horizontal overflow (not physical-device testing) |
 | S10 | P0 | Signing uses Stellar Testnet only; declined signature sends nothing; account and network checked | Browser facade tests, disposable signed test evidence, separately identify real extension tests | Hosted temporary-wallet review and signature plus complete signed lifecycle via app handlers verified; native Varial popup not verified |
-| S11 | P0 | Release candidate remains on separate branch and preview pending all core checks | Compare GitHub branch and Vercel deployments, then verify signed-out preview | The original protected preview passed, then protected settlement shipped. The current candidate is verified separately before promotion. |
+| S11 | P0 | Release candidate remains on separate branch and preview pending all core checks | Compare GitHub branch and Vercel deployments, then verify signed-out preview | The review checkpoint is separate from production. Compare exact CI and Vercel Git metadata at promotion. |
 | S12 | P1 | Evidence reproducible without trust in a screenshot or demo | Run read-only verifier and compare every transaction, invocation and native transfer | 17 independent ledger checks passed |
 | S13 | P1 | Prototype limitations and role assumptions clear | README, threat-model review, guest walkthrough | Documented; not an independent audit |
 | S14 | P1 | Demo, READMEs, submission describe the same release | Verify before merging/submitting; no stale demo/claims | Exact-release pitch and storyboard are available; final MP4 not verified. |
@@ -34,26 +34,26 @@ The following gates cover the current completion brief. “Verified” applies o
 | F01 Release baseline, links and evidence | P0 | Verified | Exact SHA and hosted production checked in [TEST_RESULTS.md](TEST_RESULTS.md). |
 | F02 Temporary Testnet wallet | P0 | Verified | Hosted browser create/fund/sign and separate full signed lifecycle in [EVIDENCE.md](EVIDENCE.md). |
 | F03 Encrypted persistent wallet, lock/reload/backup | P0 | Verified | Hosted Chrome reloaded and unlocked the same address; separate encrypted backup restoration then signed a genuine fee-only quote. See [evidence](EVIDENCE.md). |
-| F04 Varial interactive popup | P0 | Blocked | Cloud Chrome cannot install the official extension; maintained no-extension path is verified. Confirm in extension-capable Chrome separately; no claim of popup verification. |
+| F04 Varial interactive popup | P0 | Blocked | Native extension signing not yet demonstrated; separate adapter tests cover wrong network, account switch and rejection. The supported no-extension Testnet path remains available. |
 | F05 Public address inspection | P0 | Verified | Read-only lookup used public Stellar RPC; no signing authority and no automatic lookup. |
-| F06 Official Testnet USDC and trustlines | P0 | Verified | V3 passed 17 local tests; official faucet credit, scoped trustline, exact 1-USDC payout and two separate timeout refunds reconciled. [Evidence and issuer](USDC_PREVIEW.md). |
-| F07 Genuine archival restore | P0 | Blocked | Pinned fixtures and the new disposable instance still have live TTLs. Controlled SDK restoration and exact-code local recovery are separate. Recheck an actually expired disposable entry, without touching judge fixtures. |
-| F08 Storage-only scope and quote | P0 | Verified | Verbose key binding, exact fee cap, and explicit authorization tested; no settlement or refund is included. |
+| F06 Official Testnet USDC and trustlines | P0 | Verified | V3 passed 17 local tests; official faucet credit, scoped trustline, exact 1-USDC payout and two separate timeout refunds reconciled. [Evidence and issuer](USDC.md). |
+| F07 Genuine archival restore | P0 | Blocked | Pinned fixtures and the new disposable instance still have live TTLs. Read-only TTL probes show disposable V3 state is still live. The explicit V2/V3 recovery path and controlled fixtures are not live archived-entry restoration. Recheck an actually archived disposable instance, not judge evidence. |
+| F08 Storage-only scope and quote | P0 | Verified | Pinned V2 and V3 ledger keys, exact signed transaction review, fee cap and local signer restrictions tested. No settlement or refund is included. |
 | F09 V1/V2 preservation and payout/refunds | P0 | Verified | [Accepted XLM flows](EVIDENCE.md), original contract unchanged, independent ledger verifier passed. |
 | F10 Weighted-majority consent and exact boundaries | P0 | Verified | Rules pinned and tested. Single contributor above half has authority; wallets are not people. [Security](SECURITY.md). |
-| F11 Transaction ambiguity and refresh reconciliation | P0 | Partial | Both paths persist hashes and preserve unresolved state; V1 reload and transport outcomes verified with local fault tests, not forced on live Testnet. No automatic retry. |
+| F11 Transaction ambiguity and refresh reconciliation | P0 | Partial | Both paths persist hashes before broadcast. Matching-receipt and expiry checks, same-origin journal locking where supported, and controlled network fault tests cover duplicate-send prevention. No forced end-to-end Testnet fault injection. |
 | F12 Protected-first public copy and navigation | P0 | Verified | Protected-first home and judge page, short links and separate held/final receipts; verified browser paths. |
-| F13 Consumer dashboard with truthful totals | P1 | Partial | Cross-device lookup verifies recent signed actions and protected status. It cannot reconstruct older/untouched orders or inventory all commitments. See [scope](DISCOVERY.md). |
+| F13 Consumer dashboard with truthful totals | P1 | Partial | Cross-device lookup verifies recent signed actions, current protected status and exact personal paid/approval state where available. It cannot inventory all commitments or reconstruct old/private invites. See [scope](DISCOVERY.md). |
 | F14 Refund and transaction history views | P1 | Partial | Cross-device history lists multiple confirmed actions; live claimable amounts are checked for protected contributors. Signing still requires the original invite and pending references are browser-local. |
 | F15 Wallet/settings/help/security controls | P1 | Verified | Public address preference, local wallet controls and helpful route journeys tested. |
-| F16 Supplier role workspace | P1 | Partial | Acceptance, declaration and settlement independently verified for acted-on orders. No global inbox for untouched quotes. |
+| F16 Supplier role workspace | P1 | Partial | Organizer-assisted lookup can find untouched quotes without the supplier signing first. It requires the organizer address, recent history and a separate original invite for signing; no universal inbox. |
 | F17 Typed SDK and actual Testnet example | P1 | Verified | [SDK](SDK.md) exercised complete signed protected payout and both timeout refund lifecycles through the documented SDK; separate fee-only quote and public reads also remain available. |
 | F18 Evidence and independently reproducible measurements | P1 | Verified | XLM-only observations with method and sample sizes; [BENCHMARKS.md](BENCHMARKS.md), verified through real network transactions. |
 | F19 Direct user and market validation | P1 | Partial | Organizer story and researched alternatives, not a merchant adoption claim. Ask permission before contacting anyone beyond known participants. |
 | F20 Three separate judge experiences | P1 | Verified | [Public judge workspace](https://sako-group-orders.vercel.app/judge) distinguishes simulated demo, historical Testnet proof, and fresh Testnet wallet flow. |
 | F21 Desktop, narrow layout and accessibility | P1 | Partial | Existing 360/390/430/768px hosted frame checks passed; new routes and signing controls need recheck. Not physical-phone or cross-browser proof. |
 | F22 GitHub CI and final Vercel/main match | P0 | Verified | Compare the Vercel production revision and public GitHub Actions result; do not count a deployment merely queued or a docs-only descendant as an unverified runtime. |
-| F23 Final-release video and pitch | P1 | Partial | [Pitch](SUBMISSION.md) and [storyboard](DEMO_STORYBOARD.md) match the XLM release. Final matching MP4 is not verified. |
+| F23 Final-release video and pitch | P1 | Partial | [Pitch](SUBMISSION.md) and [storyboard](DEMO_STORYBOARD.md) cover both supported assets without treating simulation as Testnet evidence. Use the reviewed release recording if available. |
 | F24 Alternate approval policies | P2 | Deferred | Not needed for consensus clarity; introducing immutable policies would require separate contract version, distinct tests and disclosure. Strict majority remains explicit. |
 | F25 Zero budget, Testnet only, no submission | P0 | Verified | Public scope only; no real funds, paid hosting, mainnet, or entry submission authorized in this work. |
 

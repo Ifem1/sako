@@ -120,18 +120,20 @@ test('unknown archived contribution disables claims and has no misleading amount
  assert.equal(JSON.parse(w.localStorage.getItem('sako.testnet.protected.pending')).hash,'3'.repeat(64));
 });
 
-test('storage recovery is a separate quoted, explicit action; a guest view never restores',async t=>{
+for (const version of [2,3]) test('V'+version+' storage recovery is a separate explicit action; a guest view never restores',async t=>{
  let quoted=0,signed=0, financial=0;
  const plan={kind:'archive-restore',network:'Stellar Testnet',orderId:id,source:buyer,
   entries:['order instance'],feeStroops:'123000',expiresAt:Math.floor(Date.now()/1000)+60};
- const f=await fixture(t,'/protected'+hash,{provider:provider(buyer),lookup:async()=>{throw Error('Public read is not available');},
-  quoteStorage:async params=>{quoted++;assert.deepEqual(params,{orderId:id,source:buyer,participant:undefined});return plan;},
+ const testHash=version===2?hash:protectedFragment({id,manifest:{...manifest,version:3,asset:'USDC'}});
+ const f=await fixture(t,'/protected'+testHash,{provider:provider(buyer),enabledUsdc:true,lookup:async()=>{throw Error('Public read is not available');},
+  quoteStorage:async params=>{quoted++;assert.deepEqual(params,{orderId:id,source:buyer,participant:undefined,version});return plan;},
   restoreStorage:async (reviewed,opts)=>{
    assert.equal(reviewed,plan);
    assert.equal(await opts.authorize(plan),true);
    signed++; await opts.onPending('3'.repeat(64),plan.expiresAt);return {status:'SUCCESS',txHash:'3'.repeat(64)};
   },submit:async()=>{financial++;}});
  assert.equal(quoted,0);assert.equal(signed,0);
+ assert.equal(f.e('storageRecovery').hidden,false);
  assert.equal(f.e('viewProtected').hidden,true);
  await f.click('quoteRestore');
  assert.equal(quoted,1);assert.equal(signed,0);
@@ -142,4 +144,17 @@ test('storage recovery is a separate quoted, explicit action; a guest view never
  assert.equal(signed,1);assert.equal(financial,0);
  assert.equal(f.e('protectedPending').hidden,true);
  assert.match(f.e('protectedReceipt').href,/\/testnet\/tx\/3{64}$/);
+});
+
+test('disconnect removes permission to act and retains guest inspection',async t=>{
+ const {e,click,text}=await fixture(t,'/supplier'+hash,{provider:provider(supplier),
+   lookup:async()=>base('AwaitingAcceptance'),participation:async()=>({paid:0n,approved:false})});
+ await click('protectedConnect');
+ assert.equal(e('protectedDisconnect').hidden,false);
+ assert.equal(e('supplierAccept').hidden,false);
+ await click('protectedDisconnect');
+ assert.equal(e('protectedDisconnect').hidden,true);
+ assert.equal(e('supplierAccept').hidden,true);
+ assert.equal(e('viewProtected').hidden,false);
+ assert.match(text('protectedStatus'),/disconnected from Sako/);
 });

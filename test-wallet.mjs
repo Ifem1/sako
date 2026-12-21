@@ -5,7 +5,7 @@ import {server} from './network.mjs';
 
 const TESTNET = Networks.TESTNET;
 const WORDS = {
-  create:'Create a protected order', usdc_trustline:'Create official USDC Testnet trustline', accept:'Accept the supplier quote', contribute:'Contribute test XLM',
+  create:'Create a protected order', restore_storage:'Restore protected order storage', usdc_trustline:'Create official USDC Testnet trustline', accept:'Accept the supplier quote', contribute:'Contribute test XLM',
   declare_fulfillment:'Declare fulfillment', approve:'Approve payout', refund:'Claim your refund',
 };
 const HEX = /^[a-f0-9]{64}$/;
@@ -23,6 +23,12 @@ function checkTransaction(tx, owner, expected, wasmHash, enabledUsdc) {
   const op=tx.operations[0];
   if(expected.asset!==undefined&&expected.asset!=='XLM'&&(expected.asset!=='USDC'||!enabledUsdc))
     throw Error('That protected Testnet settlement asset is not enabled.');
+  if(expected.action==='restore_storage'){
+    if(op.type!=='restoreFootprint'||op.source||!HEX.test(expected.hash??'')||
+       hex(tx.hash())!==expected.hash||BigInt(tx.fee)>100_000_000n)
+      throw Error('This is not the exact storage-only transaction you reviewed.');
+    return;
+  }
   if(expected.action==='usdc_trustline'){
     if(!enabledUsdc||expected.asset!=='USDC'||op.type!=='changeTrust'||(op.source&&op.source!==owner)||
        !op.line?.equals?.(USDC_ASSET)||op.limit!==USDC_TRUST_LIMIT_XDR||BigInt(tx.fee)>BigInt(USDC_TRUST_FEE))
@@ -125,7 +131,7 @@ export function newScopedTestnetWallet(key,{confirm, funded=fundFromOfficialFrie
           const approved=await confirm({
             action:expected.action,label:WORDS[expected.action],owner:address,
             supplier:expected.supplier,orderId:expected.orderId,
-            amount:expected.amount,fee:BigInt(tx.fee),asset:expected.asset??'XLM',
+            amount:expected.amount,fee:BigInt(tx.fee),asset:expected.asset??'XLM',entries:expected.entries,
           });
           if(!approved||!key||Number(tx.timeBounds.maxTime)<=Math.floor(Date.now()/1000))
             return {error:{message:'Testnet signature declined or expired.'}};

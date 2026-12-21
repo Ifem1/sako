@@ -4,6 +4,7 @@ import {
 } from '@stellar/stellar-sdk';
 import {pause, server} from './network.mjs';
 import {protectedWasmHash} from './protected-code.mjs';
+import {USDC_V3_WASM_HASH} from './protected-assets.mjs';
 
 const MAX_FEE = 100_000_000n; // 10 test XLM maximum charged for a voluntary restore
 const BASE_FEE = 10_000n; // fee bid: 0.001 test XLM
@@ -13,10 +14,12 @@ const keyId = key => key.toXDR('base64');
 const fingerprint = tx => tx.hash().toString('hex');
 const wallet = value => typeof value === 'string' && StrKey.isValidEd25519PublicKey(value);
 const ledger = scope => {
+  const version = scope?.version === undefined ? 2 : scope.version;
+  const hash = version===2 ? protectedWasmHash : version===3 ? USDC_V3_WASM_HASH : null;
   if (!scope || !StrKey.isValidContract(scope.orderId ?? '') ||
       (scope.participant != null && !wallet(scope.participant)) ||
-      !/^[a-f0-9]{64}$/.test(protectedWasmHash ?? '')) {
-    throw new Error('A protected order and valid Stellar Testnet address are required.');
+      !/^[a-f0-9]{64}$/.test(hash ?? '')) {
+    throw new Error('A supported protected order version and valid Stellar Testnet address are required.');
   }
   const contract = new Address(scope.orderId).toScAddress();
   const persistence = xdr.ContractDataDurability.persistent();
@@ -25,7 +28,7 @@ const ledger = scope => {
   }));
   const instance = makeData(xdr.ScVal.scvLedgerKeyContractInstance());
   const code = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({
-    hash: Uint8Array.from(protectedWasmHash.match(/.{2}/g), byte=>parseInt(byte,16)),
+    hash: Uint8Array.from(hash.match(/.{2}/g), byte=>parseInt(byte,16)),
   }));
   const person = scope.participant == null ? null : makeData(nativeToScVal([
     'Participant', Address.fromString(scope.participant),
@@ -138,10 +141,10 @@ const build = (account, operation, data) => {
  * Probe using an unsigned immutable read, then quote an explicit RestoreFootprint.
  * This method never signs or sends and only inspects the payer's own member record.
  */
-export async function prepareProtectedRestore({orderId,source,participant}, {rpcServer=server}={}) {
+export async function prepareProtectedRestore({orderId,source,participant,version=2}, {rpcServer=server}={}) {
   if (!wallet(source) || (participant != null && (participant!==source || !wallet(participant))))
     throw new Error('Use your own connected Stellar Testnet wallet to check a recovery.');
-  const scope = {orderId,participant};
+  const scope = {orderId,participant,version};
   const {allowed} = ledger(scope);
   await testnet(rpcServer);
   const account = await rpcServer.getAccount(source);
@@ -174,7 +177,7 @@ export async function prepareProtectedRestore({orderId,source,participant}, {rpc
       tx.source!==source || BigInt(tx.fee)!==expectedFee)
     throw new Error('The recovery quote did not produce the expected Stellar Testnet transaction.');
   const plan = Object.freeze({
-    kind:'archive-restore',network:'Stellar Testnet',orderId,source,
+    kind:'archive-restore',network:'Stellar Testnet',orderId,source,version,
     entries:Object.freeze(inspected.labels.slice()),
     feeStroops:expectedFee.toString(), expiresAt:Number(tx.timeBounds.maxTime),
     hash:fingerprint(tx),
@@ -215,6 +218,7 @@ export async function submitProtectedRestore(plan,{
     throw new Error('The wallet did not authorize the reviewed storage-only transaction. Nothing was sent.');
   }
   verifyTime();
+  if (signer.publicKey()!==plan.source) throw new Error('The connected wallet changed. Nothing was sent.');
   if (onPending) await onPending(plan.hash,plan.expiresAt);
   let receipt;
   try {

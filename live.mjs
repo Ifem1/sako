@@ -138,10 +138,24 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
     } else { el('personalProgress').hidden=true; }
   }
 
+  function identityControls(){
+    el('connect').textContent = el('dashConnect').textContent = label();
+    for(const id of ['disconnect','orderDisconnect','dashDisconnect'])el(id).hidden=!wallet;
+  }
   async function connect() {
     status('Checking for a Stellar testnet wallet…');
     wallet = await connectTestnetWallet(provider);
-    el('connect').textContent = el('dashConnect').textContent = label();
+    identityControls();
+  }
+  async function disconnect() {
+    if(busy)return;
+    wallet=refundQuote=personalIdentity=undefined;readGeneration++;
+    identityControls();
+    el('personalProgress').hidden=el('claim').hidden=el('claim').disabled=true;
+    el('personalSummary').textContent='Connect a testnet wallet to see what you’ve paid. No signature needed.';
+    el('refundAmount').textContent='Check the amount on your testnet wallet. Signing is only needed to claim it.';
+    if(!el('dashboard').hidden){await renderDashboard();el('dashStatus').textContent='Wallet disconnected from Sako.';el('dashConnect').focus();}
+    else{status('Wallet disconnected from Sako.');(el('connect').hidden?el('viewPersonal'):el('connect')).focus();}
   }
   async function refresh(orderLink = shared, background = false) {
     const generation = readGeneration;
@@ -286,6 +300,7 @@ export function mount(doc, host, provider = freighter, lookup = readOrder, contr
   el('refreshOrder').onclick = () => updateOpenOrder({manual:true});
   el('retryOrder').onclick = loadOrder;
   el('connect').onclick = () => run(async () => 'Stellar testnet wallet connected.');
+  for(const id of ['disconnect','orderDisconnect','dashDisconnect'])el(id).onclick=disconnect;
   el('viewPersonal').onclick = () => run(async () => {
     if (!shared || !activeOrder) throw Error('Open a verified order first.');
     await checkPersonal(shared,activeOrder);

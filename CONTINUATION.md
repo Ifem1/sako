@@ -1,30 +1,23 @@
-# Sako continuation
+# Maintaining Sako
 
-Sako runs on Stellar Testnet at [sako-group-orders.vercel.app](https://sako-group-orders.vercel.app/). Use `main` for public source and check the current Vercel production alias for the deployed revision. A docs-only change can lead production without changing the runtime. Never turn on mainnet or ask for existing wallet secrets.
+The public frontend at [sako-group-orders.vercel.app](https://sako-group-orders.vercel.app/) must point only to Stellar Testnet. Compare [GitHub main](https://github.com/Ifem1/sako/commits/main), the Git source of the production alias in Vercel, and the exact [GitHub Actions run](https://github.com/Ifem1/sako/actions). Do not assume that a queued deployment or preview alias is production.
 
-## Known verified baseline
-
-- Running release `c7c4af42c760b18f9864ce6dc5511018186d6bda` was deployed as `dpl_4PgJ62p3gLd5CcAf2qSKdMyNM44e`. The [matching CI run](https://github.com/Ifem1/sako/actions/runs/50829730498) passed. `2cf303314feb24079c297dc159db70a141b5eac3` changed only the public README, not the build.
-- V1 and V2 deployed byte identities and links are distinct. Do not change those identities or replace existing receipts. See [EVIDENCE.md](EVIDENCE.md), [SDK.md](SDK.md), and [TEST_RESULTS.md](TEST_RESULTS.md).
-- Protected orders hold funds after reaching the target. The named supplier declares fulfillment; approval strictly above half the group target releases the full payout. An attestation is not verified delivery. An expired eligible contributor makes an individual signed claim.
-- The hosted saved wallet previously reopened the same address after a reload and signed a fee-only order. Native Varial signing was not exercised in the managed browser; keep this limitation distinct from browser-local signing. Real restoration of archived Testnet records has not been demonstrated.
+Keep the V1 standard XLM, V2 protected XLM, and V3 protected official Circle USDC code identities and receipts intact. [Evidence](EVIDENCE.md) records those identities and distinguishes a simulation, a read-only ledger check, a local host test, and a signed Testnet transaction.
 
 ## Reproduce
 
 ```sh
 npm ci
-SAKO_TESTNET_READ=1 npm test
 npm run build
+SAKO_TESTNET_READ=1 npm test
+npm audit --omit=dev --audit-level=high
 node scripts/verify-protected-evidence.mjs
-node examples/read-verified-orders.mjs
-cargo +1.90.0 test --locked --manifest-path contract-v2/Cargo.toml
-./contract-v2/build-wasm.sh
+node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json --official-usdc
+for journal in evidence/sdk-lifecycle-testnet/*.jsonl; do
+  node examples/verify-sdk-lifecycle-testnet.mjs "$journal" || exit
+done
 ```
 
-See [STORAGE_RECOVERY.md](STORAGE_RECOVERY.md) for the separate, opt-in local archival fixture. Genuine writes require explicit Testnet opt-in, free faucet funds, temporary accounts, and a persisted transaction hash before submission. Keep credentials, wallet backups, unsigned authorization material, and caches out of Git. Never retry a submitted operation while its outcome is unknown.
+The [README](README.md) has locked WASM build commands. [Storage recovery](STORAGE_RECOVERY.md) describes the controlled archive fixtures. Test live archive restoration only against a disposable, verifiably archived instance; keep the exact fee, pre/post balances, record and receipt. Do not alter the published judge cases to force an expiry. Do not retry a payment with an unresolved submission. Never commit seed material, test wallet backups or signing artifacts.
 
-## Release boundaries
-
-- The supported V3 asset is only official Circle Testnet USDC. Keep any future asset out until trustlines, signed settlement and signed refunds reconcile independently. Do not replace the official asset with a lookalike.
-- Age and refresh the documentation using current on-chain and CI evidence. Use [ACCEPTANCE.md](ACCEPTANCE.md) for what is verified, partial, blocked, or deferred, not the wording from prior prototypes.
-- Use the public judge workspace and the matching final recording or storyboard. Do not use an older demo as proof of features that appeared later. Build preparation does not grant authorization to upload externally or submit the contest entry.
+See [ACCEPTANCE.md](ACCEPTANCE.md) for current gates, [TEST_RESULTS.md](TEST_RESULTS.md) for verification scope, and [SUBMISSION.md](SUBMISSION.md) for the public deliverables. Preparing a submission or recording does not publish it or submit the entry.
