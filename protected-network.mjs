@@ -172,7 +172,7 @@ export function createProtected(signer,draft,options={}) {
   const hash=options.wasmHash??protectedWasmHash;
   trusted(hash);
   return hashManifest(draft.manifest).then(digest=>runProtectedOperation(signer,Operation.createCustomContract({
-    address:createAddress(signer.publicKey()),wasmHash:fromHex(hash),constructorArgs:[
+    address:new Address(signer.publicKey()),wasmHash:fromHex(hash),constructorArgs:[
      createAddress(signer.publicKey()),createAddress(draft.supplier),createAddress(token),
      num(draft.target,'i128'),num(draft.fundingDeadline,'u64'),num(draft.fulfillmentDeadline,'u64'),bytesVal(digest),
     ],

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Account,Contract,Keypair,StrKey} from '@stellar/stellar-sdk';
-import {runProtectedOperation,submitProtectedAction} from '../protected-network.mjs';
+import {createProtected,runProtectedOperation,submitProtectedAction} from '../protected-network.mjs';
 
 const key=Keypair.fromRawEd25519Seed(Buffer.alloc(32,47));
 const supplier=Keypair.fromRawEd25519Seed(Buffer.alloc(32,48)).publicKey();
@@ -47,4 +47,12 @@ test('verified SDK blocks disallowed role or changed terms before preparing wall
  await assert.rejects(submitProtectedAction(signer,link,'approve',undefined,{rpcServer,lookup:funded}),/not open/);
  await assert.rejects(submitProtectedAction(signer,link,'contribute',2n,{rpcServer,lookup:collecting}),/within the amount/);
  assert.deepEqual(log,[]);
+});
+
+test('protected order creation uses an SDK Address in the Testnet invocation',async()=>{
+ const log=[];
+ const draft={manifest:link.manifest,supplier,target:10_000_000n,fundingDeadline:600,fulfillmentDeadline:900};
+ const result=await createProtected(signer,draft,{wasmHash:'a'.repeat(64),rpcServer:makeRpc(log)});
+ assert.equal(result.status,'SUCCESS');
+ assert.deepEqual(log,['account','prepare','broadcast','read']);
 });
