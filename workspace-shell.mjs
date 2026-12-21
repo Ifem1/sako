@@ -33,6 +33,9 @@ const states = {
   Funded:'Fully funded · funds held', Fulfilled:'Awaiting group approval',
   Settled:'Paid to supplier', Refundable:'Refund window open',
 };
+const hasFinishedRefunds=order=>order.status==='Refundable'&&order.funded>0n&&order.refunded===order.funded;
+const protectedPhase=order=>hasFinishedRefunds(order)?'All contributions refunded':states[order.status]??'Current state unavailable';
+
 
 export function protectedLinks(host) {
   const entries=read(host,books.links);
@@ -138,7 +141,7 @@ export function mountProtectedDashboard(doc,host,{orderLookup=getVerifiedOrder}=
           const target=list.querySelector('[data-order="'+row.id+'"] .route-meta');
           if(!target)return;
           if(order&&typeof order.funded==='bigint'&&typeof order.target==='bigint'&&Object.hasOwn(states,order.status)) {
-            target.textContent=states[order.status]+' · '+formatXlm(order.funded)+' / '+amountLabel(order.target,order.asset)+' funded';
+            target.textContent=protectedPhase(order)+' · '+formatXlm(order.funded)+' / '+amountLabel(order.target,order.asset)+' funded';
             verified++;
           } else target.textContent='Status unavailable · open the order for details.';
         }));
@@ -226,7 +229,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
           } else {
             let detail=name+' · '+row.roles.join(', ');
             if(row.kind==='protected'&&row.current?.status&&Object.hasOwn(states,row.current.status))
-              detail+=' · '+states[row.current.status]+' · '+formatXlm(row.current.funded)+' / '+amountLabel(row.current.target,asset)+' funded';
+              detail+=' · '+protectedPhase(row.current)+' · '+formatXlm(row.current.funded)+' / '+amountLabel(row.current.target,asset)+' funded';
             else if(row.current?.paid===true)detail+=' · Paid to supplier';
             else if(!row.current)detail+=' · Current order state unavailable';
             item.append(make('strong',saved?.manifest.title??name),p(detail,'route-meta'));
@@ -426,9 +429,10 @@ export function mountSupplierDiscovery(doc,host,{discoveryLookup=discoverWalletO
       if(current!==generation)return;
       for(const row of result.orders){
         const item=make('li'), snapshot=row.current, saved=protectedLinks(host).find(link=>link.id===row.id);
+        const refundedAll=hasFinishedRefunds(snapshot);
         item.append(make('strong',saved?.manifest.title??'Protected order '+row.id.slice(0,8)+'…'),
-          p((states[snapshot.status]??'Status unavailable')+' · '+formatXlm(snapshot.funded)+' / '+amountLabel(snapshot.target,row.asset)+' funded','route-meta'),
-          p(supplierActions[snapshot.status]??'','route-meta'),
+          p(protectedPhase(snapshot)+' · '+formatXlm(snapshot.funded)+' / '+amountLabel(snapshot.target,row.asset)+' funded','route-meta'),
+          p(refundedAll?'No further claims remain.':(supplierActions[snapshot.status]??''),'route-meta'),
           ...(saved?[a('Open saved supplier invite ↗',hrefFor(saved,true))]:[]),
           a('Inspect contract ↗','https://stellar.expert/explorer/testnet/contract/'+row.id,true));
         output.append(item);

@@ -188,7 +188,9 @@ test('supplier workspace requires explicit public lookup, retains no address, an
       hits++;
       assert.equal(address,actor);
       assert.equal(supplierAddress,other);
-      return {orders:[{id,asset:'USDC',current:{status:'AwaitingAcceptance',funded:0n,target}}],sampleSize:1};
+      return {orders:[{id,asset:'USDC',current:{status:'AwaitingAcceptance',funded:0n,target}},
+        {id,asset:'USDC',current:{status:'Refundable',funded:target,refunded:target,target}},
+        {id,asset:'USDC',current:{status:'Refundable',funded:target,refunded:0n,target}}],sampleSize:3};
     }});
     assert.equal(root.hidden,false);
     assert.equal(hits,0);
@@ -200,6 +202,10 @@ test('supplier workspace requires explicit public lookup, retains no address, an
     assert.equal(win.localStorage.length,0);
     assert.match(root.textContent,/Waiting for supplier acceptance.*0\.7 test USDC/s);
     assert.match(root.textContent,/Review the original terms and accept if you agree/);
+    const [,fullyRefunded,refundsOpen]=root.querySelectorAll('li');
+    assert.match(fullyRefunded.textContent,/All contributions refunded.*No further claims remain/s);
+    assert.doesNotMatch(fullyRefunded.textContent,/Refund window open|Eligible contributors can claim/);
+    assert.match(refundsOpen.textContent,/Refund window open.*Eligible contributors can claim/s);
     assert.match(root.querySelector('li a').href,/stellar\.expert\/explorer\/testnet\/contract/);
     assert.equal(root.querySelector('li a[href^="/supplier"]'),null);
     form.dispatchEvent(new win.Event('input'));
