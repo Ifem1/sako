@@ -59,6 +59,7 @@ export function validateDraft(form: { get(key:string): unknown }, options?: { no
 export function createAddress(address: string): ReturnType<import('@stellar/stellar-sdk').Address['toScVal']>;
 export function bytesVal(value: Uint8Array): ReturnType<typeof import('@stellar/stellar-sdk').nativeToScVal>;
 export function getVerifiedOrder(link: ProtectedLink, options?: ProtectedReadOptions): Promise<ProtectedOrder>;
+export function getVerifiedOrderById(id: string, options?: ProtectedReadOptions): Promise<ProtectedOrder>;
 export function getVerifiedParticipation(id: string, publicKey: string, options?: ProtectedReadOptions): Promise<ProtectedParticipation>;
 export function receiptUrl(hash: string): string;
 export function readProtectedReceipt(hash: string, options?: ProtectedReadOptions): Promise<rpc.Api.GetTransactionResponse>;

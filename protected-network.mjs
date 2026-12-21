@@ -70,8 +70,11 @@ function trusted(hash, id) {
 }
 function eq(val, wanted) { return val?.length===wanted.length && wanted.every((value,i)=>val[i]===value); }
 const contractId = result => Address.fromScVal(result.returnValue).toString();
-export async function getVerifiedOrder(link, {rpcServer=server, wasmHash=protectedWasmHash}={}) {
-  const {id,manifest}=link;
+export function getVerifiedOrder(link, options={}) {
+  return hashManifest(link.manifest).then(expectedHash=>getVerifiedOrderById(link.id,{...options,expectedHash}));
+}
+// Read-only look-up. Writes still require the original manifest and commitment match.
+export async function getVerifiedOrderById(id, {rpcServer=server, wasmHash=protectedWasmHash, expectedHash}={}) {
   trusted(wasmHash,id);
   const entry=await rpcServer.getContractData(id,xdr.ScVal.scvLedgerKeyContractInstance());
   const executable=entry.val.contractData().val().instance().executable();
@@ -85,7 +88,7 @@ export async function getVerifiedOrder(link, {rpcServer=server, wasmHash=protect
   };
   const order=await read('order');
   const status=await read('status');
-  verifyOrderFields(order,status,await hashManifest(manifest));
+  verifyOrderFields(order,status,expectedHash);
   return {...order,status:status[0], updatedLedger:entry.lastModifiedLedgerSeq};
 }
 function findOrganizer(entry) {
@@ -113,7 +116,7 @@ function verifyOrderFields(order,status,expectedHash) {
       order.fulfillment_deadline<=order.funding_deadline || order.fulfillment_deadline>BigInt(Number.MAX_SAFE_INTEGER) ||
       !Array.isArray(status) || status.length!==1 || !statuses.has(status[0]))
     throw Error('Unexpected Stellar order state. No transaction can be signed from this screen.');
-  if (!eq(order.terms_hash,expectedHash)) throw Error('The item list or agreed share in this link does not match Stellar. Do not use this link.');
+  if (order.terms_hash?.length!==32 || (expectedHash && !eq(order.terms_hash,expectedHash))) throw Error('The item list or agreed share in this link does not match Stellar. Do not use this link.');
   // Status and terms use separate unsigned calls. Reject conflicting snapshots
   // rather than applying actions from a read that straddled a ledger close.
   const consistent = {
