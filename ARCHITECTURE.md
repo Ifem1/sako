@@ -2,10 +2,15 @@
 
 Sako has a static web client hosted on Vercel, a read-only guest path to public Stellar Testnet RPC, and a wallet adapter for signed Stellar transactions. There is no private balance store or server-side signing service.
 
-```text
-Shared link -> browser checks code identity and manifest hash -> Stellar Testnet RPC
-Sign action -> review verified terms -> wallet approval -> RPC -> Soroban state
-Read receipt -> Testnet RPC / explorer -> independently check invocation and transfer
+```mermaid
+flowchart LR
+  Visitor[Guest or organizer] --> App[Static Sako application on Vercel]
+  Invite[Shared order link] --> App
+  App -->|Read pinned code, terms and participation| RPC[Public Stellar Testnet RPC]
+  App -->|Review one exact Testnet action| Wallet[Temporary, encrypted local or external wallet]
+  Wallet -->|Signed envelope stays Testnet-only| RPC
+  RPC -->|Execute and retain receipt| Contract[Soroban V1 or V2]
+  Contract -->|Audit committed result| Evidence[Public ledger and transaction receipts]
 ```
 
 V1 (immediate release) and V2 (protected release) are different WASM code identities. Existing links still route to V1. The latter keeps a quote and total in instance storage and a separate persistent entry per contributor. It uses the Stellar native asset contract, with integer stroops throughout. Fixed, versioned order terms are not editable after creation.

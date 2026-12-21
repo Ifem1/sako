@@ -34,3 +34,9 @@ A separate automated run exercised the app's actual UI handlers with three opted
 - In hosted Chrome, created a saved test wallet, reloaded the page, unlocked **the same public address**, separately funded with free Testnet XLM, reviewed the exact fee, then signed a new protected quote. [Confirmed transaction](https://stellar.expert/explorer/testnet/tx/96eb03b29658af7fda3bace518281f71f2b759d58cc041c841396d344f67e5b7). The app showed Awaiting supplier acceptance. This did not exercise the native Varial popup.
 - The [SDK example](SDK.md) independently read the existing paid and refunded contracts and [signed a new Testnet quote](https://stellar.expert/explorer/testnet/tx/f798109bc88623ef38006511844a25e3b5ef6b8b8fc9bb21ea9008d8941ffbb8).
 - The separate local Soroban host archival proof used the exact deployed code and recovered the same contribution bytes in a local snapshot. Known Testnet fixtures were not archived; no network restore was signed.
+
+## Encrypted backup recovery, followed by a fresh signed quote
+
+The [reproducible CLI example](examples/restore-wallet-testnet.mjs) generates a disposable encrypted backup, restores it without using the original signer, rejects an unrelated password, checks the recovered public address, funds it through official Friendbot, and uses the same scoped signing adapter as the browser for one new fee-only quote. The independently readable outcome was `AwaitingAcceptance`, with **0 test XLM contributed**. This extends the earlier hosted browser reload proof; it is a Node Web Crypto restore and live signing test, not a claim of browser file-picker recording.
+
+[Public evidence](evidence/encrypted-backup-testnet.json) · [Testnet receipt](https://stellar.expert/explorer/testnet/tx/2f576f368e13043bb47b2894de02425bec7fd5ab773aef32297cb8283ae62e70) · Fee: 626,615 stroops (0.0626615 test XLM). The run log contains only public address, contract, transaction and result metadata.

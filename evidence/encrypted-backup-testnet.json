@@ -1,0 +1,13 @@
+{
+  "network": "Stellar Testnet",
+  "kind": "encrypted-backup-restore-and-signed-zero-deposit-quote",
+  "wallet": "GBH5HWVG7MPDR54OB5CBMXNDHJWSGN2YKY2BJDI4M35LCGI6LPTW7JP7",
+  "contract": "CDB3QFNCNXYGDLQ7Q4GM4WKZLCYMAX4RVLPBHAYZDNBDMGJCMN5ZJ6UN",
+  "hash": "2f576f368e13043bb47b2894de02425bec7fd5ab773aef32297cb8283ae62e70",
+  "receipt": "https://stellar.expert/explorer/testnet/tx/2f576f368e13043bb47b2894de02425bec7fd5ab773aef32297cb8283ae62e70",
+  "ledger": 6371611,
+  "feeStroops": "626615",
+  "status": "AwaitingAcceptance",
+  "asset": "XLM",
+  "funded": "0"
+}

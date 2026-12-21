@@ -29,3 +29,11 @@ A guest can inspect terms, funding, state, and receipts without any wallet. The 
 `node --test test/wallet-vault.test.mjs` covers encrypted backup round trip into separate storage, same public account and scoped signing after restore, failed authentication and changed backup metadata, independent lock/switch behavior, and preserving ciphertext without passphrases. Tests use standard Web Crypto and actual Stellar SDK signing with an offline transaction; they do not simulate mainnet activity.
 
 Hosted Chrome additionally verified create, refresh, password unlock of the same public address, separate free funding, explicit fee review, and [one genuine signed Testnet quote](https://stellar.expert/explorer/testnet/tx/96eb03b29658af7fda3bace518281f71f2b759d58cc041c841396d344f67e5b7). Backup export and import into independent browser-state fixtures used real Web Crypto and the Stellar signer; no external seed was involved.
+
+### Reproduce recovery with a real Testnet quote
+
+```sh
+SAKO_TESTNET_WRITE=1 node examples/restore-wallet-testnet.mjs /tmp/sako-restore-check-unique.json
+```
+
+This uses a freshly generated isolated test wallet, a random throwaway password, and the official free faucet. It restores an encrypted backup in Node Web Crypto, refuses a wrong password, signs a fee-only quote through the same intention-scoped adapter, and independently rereads the order. No password, backup or secret is printed. Use a new journal file and reconcile any unresolved transaction before running another write. Browser file upload and native extension signing are separate tests.
