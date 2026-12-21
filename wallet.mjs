@@ -9,7 +9,7 @@ function timeout(pending, milliseconds, message) {
 }
 
 export async function connectTestnetWallet(provider, {probeMs = 1600, approvalMs = 60000} = {}) {
-  const missing = 'Install the Varial (formerly Freighter) browser wallet, switch it to Stellar Testnet, and try again. The demo above needs no wallet.';
+  const missing = 'Install the Varial (formerly Freighter) browser wallet, switch it to Stellar Testnet, and try again.';
   const detected = await timeout(provider.isConnected(), probeMs, missing);
   if (!detected?.isConnected) throw new Error(missing);
   const selected = await timeout(provider.getNetworkDetails(), probeMs + 2000, 'Open and unlock your wallet, then try again.');
