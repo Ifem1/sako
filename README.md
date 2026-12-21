@@ -6,11 +6,11 @@ Built for **Stellar Hacks: Full Orbit**. Sako grew out of a group trip that fell
 
 [Live app](https://sako-group-orders.vercel.app/) · [Try the trip dashboard](https://sako-group-orders.vercel.app/orders#demo) · [Testnet payout](https://stellar.expert/explorer/testnet/tx/8d9e1cd8e79a5d39b10031c773de7458eb8fd01741fcf42b8d0f7688ab58ee23) · [Testnet refund](https://stellar.expert/explorer/testnet/tx/dd427182c10466be45bdd55a6a5beac835661930a23f892846498cfb28e0039d)
 
-## Protected settlement candidate
+## Protected settlement
 
 Standard orders pay when the target is reached. **Protected orders do not.** The supplier signs the exact quote before anyone funds it. Once the target is reached, the money stays in the contract. The supplier declares fulfillment, then contributors who together paid **more than half** of the target must approve before the contract pays the named supplier. If funding or approval misses the applicable cutoff, individual contributors can claim their own payment. This is not identity checks, a delivery guarantee or one-person-one-vote.
 
-The release candidate is developed separately from the current public site and uses Stellar Testnet only. [Verified Testnet receipts](EVIDENCE.md) · [Judge walkthrough](JUDGES.md) (also at `/judge` in the preview) · [Architecture](ARCHITECTURE.md) · [Security limits](SECURITY.md) · [Acceptance checks](ACCEPTANCE.md).
+This protected mode is live on the public site and uses Stellar Testnet only. [Open the public judge walkthrough](https://sako-group-orders.vercel.app/judge). [Verified Testnet receipts](EVIDENCE.md) · [Judge walkthrough](JUDGES.md) · [Architecture](ARCHITECTURE.md) · [Security limits](SECURITY.md) · [Acceptance checks](ACCEPTANCE.md) · [Developer SDK](SDK.md).
 
 ```sh
 ./contract-v2/build-wasm.sh

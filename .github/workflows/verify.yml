@@ -1,7 +1,7 @@
 name: Verify Sako
 on:
   push:
-    branches: [main, protected-settlement]
+    branches: [main, protected-settlement, final-completion]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -34,7 +34,8 @@ jobs:
       - name: Test and build protected settlement
         run: |
           cargo +1.90.0 test --locked --manifest-path contract-v2/Cargo.toml
-          cargo +1.90.0 build --release --locked --target wasm32v1-none --manifest-path contract-v2/Cargo.toml
+          ./contract-v2/build-wasm.sh
+          echo "728c1b82d37f9e129d299e35690257c266d8fa25e912b8f83348f03ed24be276  contract-v2/target/wasm32v1-none/release/sako_protected.wasm" | sha256sum -c -
       - name: Build historical contract with its original lock
         run: cargo +1.90.0 build --release --locked --target wasm32v1-none --manifest-path contract/Cargo.toml
       - name: Test historical source using a compatible test-only dependency pin

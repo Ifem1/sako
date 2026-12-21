@@ -1,8 +1,8 @@
 # Judge walkthrough (under three minutes)
 
-Start at `/judge` on the protected preview. It links directly to the interactive demo and the two verified Testnet cases.
+Start at [the live judge walkthrough](https://sako-group-orders.vercel.app/judge). It links directly to the interactive demo and the two verified Testnet cases.
 
-This release candidate keeps the original Sako workflow and adds protected payment for purchases where the group should not pay just because everyone chipped in. It addresses the case where a group wants to fund a booking or shared order before paying the merchant.
+This Testnet release keeps the original Sako workflow and adds protected payment for purchases where the group should not pay just because everyone chipped in. It addresses the case where a group wants to fund a booking or shared order before paying the merchant.
 
 1. **Try without a wallet.** In the original trip dashboard, add one simulated installment and watch both totals change. This simulation does not submit any Stellar transaction.
 2. **Inspect a real protected order.** Open the signed Testnet order from the judge page. The group funded the order through installments. The final installment left the funds held. The supplier then declared fulfillment and the buyers' eligible approvals released the agreed amount.

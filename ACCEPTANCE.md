@@ -24,3 +24,37 @@ Release baseline: `68c9164547de7ff1f079dd66c09cb9906157b446` (production stays o
 | S18 | P1 | Measure product behavior transparently | Compare observed test outcomes versus explicit simulated baseline, no adoption claims | Two Testnet cases with fee and ledger-time totals in BENCHMARKS.md; no real-world benchmark |
 
 No mainnet, real funds, database subscription, or public submission is in this test plan. A supplier declaration is an attestation, not delivery evidence. Approval is weighted by paid amounts, not personhood. A majority can approve early or withhold approval; a fixed cutoff prevents indefinite waiting and enables refunds. Never call the work an independent security audit.
+
+## Final completion matrix
+
+The following gates cover the current completion brief. “Verified” applies only to the stated evidence; a local/controlled test is not a hosted or live test. Open items are tracked independently instead of being counted as passes.
+
+| Gate | Priority | State | Evidence or exact next step |
+|---|---|---|---|
+| F01 Release baseline, links and evidence | P0 | Verified | Exact SHA and hosted production checked in [TEST_RESULTS.md](TEST_RESULTS.md). |
+| F02 Temporary Testnet wallet | P0 | Verified | Hosted browser create/fund/sign and separate full signed lifecycle in [EVIDENCE.md](EVIDENCE.md). |
+| F03 Encrypted persistent wallet, lock/reload/backup | P0 | In progress | Separate implementation; require genuine browser unlock and signed transaction before release. |
+| F04 Varial interactive popup | P0 | Blocked | Cloud Chrome cannot install the official extension; maintained no-extension path is verified. Confirm in extension-capable Chrome separately; no claim of popup verification. |
+| F05 Public address inspection | P0 | In progress | Must show authoritative Testnet public status and never grant signing rights. |
+| F06 Official Testnet USDC and trustlines | P0 | In progress | Asset identity confirmed; no release without exact trustline, balance, payout and refund checks. Use official free faucet only. |
+| F07 Genuine archival restore | P0 | Blocked | Known records still live; first-party Testnet must expose genuine archived reference. Controlled SDK restoration checks are separate. |
+| F08 Storage-only scope and quote | P0 | Verified | Verbose key binding, exact fee cap, and explicit authorization tested; no settlement or refund is included. |
+| F09 V1/V2 preservation and payout/refunds | P0 | Verified | [Accepted XLM flows](EVIDENCE.md), original contract unchanged, independent ledger verifier passed. |
+| F10 Weighted-majority consent and exact boundaries | P0 | Verified | Rules pinned and tested. Single contributor above half has authority; wallets are not people. [Security](SECURITY.md). |
+| F11 Transaction ambiguity and refresh reconciliation | P0 | Partial | Protected flow persists pending hash; verify remaining V1 coverage and actual reload/restart cases. No automatic retry. |
+| F12 Protected-first public copy and navigation | P0 | In progress | Check each useful route and the previous site paths from the same public release. |
+| F13 Consumer dashboard with truthful totals | P1 | In progress | Use signed/verified per-wallet data, clearly identify unknown or device-local records. |
+| F14 Refund and transaction history views | P1 | In progress | Inspect eligibility, amount and linked claim; tie receipts to actual history. |
+| F15 Wallet/settings/help/security controls | P1 | In progress | Verify useful settings and read-only wallet entry, no placeholder pages. |
+| F16 Supplier role workspace | P1 | Partial | Existing connected supplier role can accept terms and declare fulfillment; verify status groups and receipts. |
+| F17 Typed SDK and actual Testnet example | P1 | Verified | [SDK](SDK.md), [signed quote](https://stellar.expert/explorer/testnet/tx/f798109bc88623ef38006511844a25e3b5ef6b8b8fc9bb21ea9008d8941ffbb8) plus public verified reads. |
+| F18 Evidence and independently reproducible measurements | P1 | Verified | XLM-only observations with method and sample sizes; [BENCHMARKS.md](BENCHMARKS.md), verified through real network transactions. |
+| F19 Direct user and market validation | P1 | Partial | Organizer story and researched alternatives, not a merchant adoption claim. Ask permission before contacting anyone beyond known participants. |
+| F20 Three separate judge experiences | P1 | Verified | [Public judge workspace](https://sako-group-orders.vercel.app/judge) distinguishes simulated demo, historical Testnet proof, and fresh Testnet wallet flow. |
+| F21 Desktop, narrow layout and accessibility | P1 | Partial | Existing 360/390/430/768px hosted frame checks passed; new routes and signing controls need recheck. Not physical-phone or cross-browser proof. |
+| F22 GitHub CI and final Vercel/main match | P0 | Partial | Baseline CI verified; final checkpoint still needs its own proof. |
+| F23 Final-release video and pitch | P1 | In progress | Prior private demo relates to baseline protected release; record changed screens only after final build verified. |
+| F24 Alternate approval policies | P2 | Deferred | Not needed for consensus clarity; introducing immutable policies would require separate contract version, distinct tests and disclosure. Strict majority remains explicit. |
+| F25 Zero budget, Testnet only, no submission | P0 | Verified | Public scope only; no real funds, paid hosting, mainnet, or entry submission authorized in this work. |
+
+Do not equate this matrix with the separately weighted competition rubric. A category with a blocked sub-check may still work through a verified alternate path, but its missing check remains stated.

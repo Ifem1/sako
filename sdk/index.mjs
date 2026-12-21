@@ -1,0 +1,50 @@
+/** Sako V2 Testnet SDK. No wallet is created or funded by importing it. */
+import {Address, Networks, TransactionBuilder, scValToNative} from '@stellar/stellar-sdk';
+import {readProtectedReceipt,createProtected,submitProtectedAction} from '../protected-network.mjs';
+import {submitProtectedRestore} from '../protected-restore.mjs';
+import {protectedWasmHash} from '../protected-code.mjs';
+import {wasmHash as immediateWasmHash} from '../contract-hash.mjs';
+export {
+  createdOrderId, getVerifiedOrder as verifyQuote,
+  getVerifiedOrder as readOrder, getVerifiedParticipation as readParticipation,
+  hashManifest, protectedFragment, parseProtectedFragment, receiptUrl,
+  token,
+} from '../protected-network.mjs';
+export {prepareProtectedRestore as quoteStorageRecovery} from '../protected-restore.mjs';
+
+function persisted(options) {
+  if(typeof options?.onPending !== 'function') throw Error('Provide durable onPending storage before any signed action.');
+  return options;
+}
+export async function createOrder(signer,draft,options) {return createProtected(signer,draft,persisted(options));}
+export async function submitOrderAction(signer,link,action,payload,options) {return submitProtectedAction(signer,link,action,payload,persisted(options));}
+export async function restoreStorage(plan,options) {return submitProtectedRestore(plan,persisted(options));}
+
+export const release = Object.freeze({
+  network:'Stellar Testnet', networkPassphrase:Networks.TESTNET,
+  asset:'XLM', decimals:7, immediateWasmHash, protectedWasmHash,
+});
+const binaryHex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+
+/** Authenticate the expected invocation on the public ledger, not delivery or a payment amount. */
+export async function verifyInvocation({hash, contractId, method}, options={}) {
+  const {request=readProtectedReceipt}=options;
+  if(!/^[a-f0-9]{64}$/.test(hash??'') || typeof contractId!=='string' || !/^[a-z_]{1,32}$/.test(method??''))
+    throw Error('Provide the exact Testnet transaction hash, contract and method.');
+  const expected=Address.fromString(contractId).toString();
+  const receipt=await request(hash);
+  if(receipt.status!=='SUCCESS') return {verified:false,status:receipt.status};
+  try {
+    const tx=TransactionBuilder.fromXDR(receipt.envelopeXdr.toXDR('base64'), Networks.TESTNET);
+    if(binaryHex(tx.hash())!==hash||tx.operations.length!==1)return {verified:false,status:'MISMATCH'};
+    const op=tx.operations[0];
+    if(op.type!=='invokeHostFunction'||op.func.switch().name!=='hostFunctionTypeInvokeContract')
+      return {verified:false,status:'MISMATCH'};
+    const call=op.func.invokeContract();
+    if(Address.fromScAddress(call.contractAddress()).toString()!==expected||
+       new TextDecoder().decode(typeof call.functionName()==='string'?new TextEncoder().encode(call.functionName()):call.functionName())!==method)
+      return {verified:false,status:'MISMATCH'};
+    return {verified:true,status:'SUCCESS',ledger:receipt.ledger,createdAt:Number(receipt.createdAt),
+      args:call.args().map(scValToNative),feeStroops:receipt.resultXdr.feeCharged().toBigInt()};
+  } catch { return {verified:false,status:'MISMATCH'}; }
+}
