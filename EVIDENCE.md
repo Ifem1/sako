@@ -22,3 +22,9 @@ node scripts/protected-link.mjs evidence/protected-testnet.json settled
 ```
 
 The outcome checks make no claim of proof of delivery, assurance of long-term availability, SDK-free signing, or suitability for any real funds.
+
+## No-extension browser wallet evidence
+
+The hosted preview asked for consent before creating a temporary wallet, started unfunded, loaded free Testnet XLM only after a separate faucet action, and showed the exact fee and group target in its own signing dialog. The [hosted browser creation receipt](https://stellar.expert/explorer/testnet/tx/ef120100186ce0ee6f8b834f31f8ecbb093ae1da7b46a773d2f6b858000d4560) is genuine, and the app displayed Awaiting supplier acceptance afterward.
+
+A separate automated run exercised the app's actual UI handlers with three opted-in temporary wallets. One declined review left no pending submission and no funding. The buyer installments of [0.4](https://stellar.expert/explorer/testnet/tx/50eacdfc27dc033fd0e2f658c5993427417a201733b58b970a6d211adffd2269) and [0.6](https://stellar.expert/explorer/testnet/tx/f4baf606ec565c90e373237bbfc8f073991083a6e09f251bc5a5b517492750ec) test XLM filled the group goal without paying the supplier. After [the supplier declaration](https://stellar.expert/explorer/testnet/tx/1b70fe81ec0bc8a73ba1b1259590ce24c32bbb929d0d109a110cb614a494807d), the [majority approval paid exactly 1 test XLM](https://stellar.expert/explorer/testnet/tx/2a481c14f67ecbb9c5b3fd6cf6fb95bb554212b1793985259041f7b28a8cf97d). This does not exercise Varial's native pop-up.
