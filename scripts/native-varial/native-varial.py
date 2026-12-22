@@ -133,21 +133,26 @@ def tx(role,ctx,app,addr,pwd,label,button,reject=False):
     old=app.locator('#protectedReceipt').get_attribute('href') or ''
     before=account(addr)['sequence']
     button.click(timeout=20000)
+    stage=role+': '+label+' waiting for genuine sign popup'
     q=open_popup(ctx,'/sign-transaction',app)
     require(q is not None,'Native transaction approval window missing')
     # Route and domain are established independently, UI must show exact target.
+    stage=role+': '+label+' genuine sign popup loaded'
     q.get_by_role('dialog',name='Confirm Transaction').wait_for(timeout=20000)
     text=q.locator('body').inner_text()
     require('sako-group-orders.vercel.app' in text,'Unexpected signing origin')
     # Never override a security warning.
     if reject:
+        stage=role+': '+label+' declining actual wallet signature'
         q.get_by_role('button',name='Cancel',exact=True).click(timeout=15000)
         app.wait_for_function("()=>/declined|no transaction was sent/i.test(document.querySelector('#protectedStatus').innerText)",timeout=25000)
         require(account(addr)['sequence']==before,'Rejected signature consumed an unexpected sequence')
         record(role+': genuine signing cancellation, no ledger transaction',address=addr)
         return None
+    stage=role+': '+label+' reviewing known native confirmation button'
     q.get_by_test_id('sign-transaction-sign').wait_for(timeout=20000)
     q.screenshot(path=str(OUT/(label+'-review.png')))
+    stage=role+': '+label+' approving actual wallet transaction'
     q.get_by_test_id('sign-transaction-sign').click()
     # Some extension configurations require native wallet password verification.
     try:
@@ -156,6 +161,7 @@ def tx(role,ctx,app,addr,pwd,label,button,reject=False):
         pwbox.fill(pwd)
         q.get_by_test_id('enter-password-submit').click(timeout=10000)
     except Exception:pass
+    stage=role+': '+label+' awaiting genuine Testnet receipt'
     app.wait_for_function(r"(prev)=>{const e=document.querySelector('#protectedReceipt');return !e.closest('[hidden]') && !!e.href && e.href!==prev && /\/tx\/[a-f0-9]{64}$/.test(e.href)}",arg=old,timeout=65000)
     url=app.locator('#protectedReceipt').get_attribute('href')
     h=url.split('/')[-1]; require(re.fullmatch('[a-f0-9]{64}',h),'Invalid transaction hash')
@@ -203,13 +209,17 @@ def main():
     op.reload(wait_until='domcontentloaded');connect('organizer',o,op,oa)
     record('Connection restored across page reload')
     stage='organizer: fixed order form'
-    op.locator('[name=title]').fill('Native extension testnet group order')
-    op.locator('[name=items]').fill('Disposable QA only · 1 shared order')
-    op.locator('[name=supplier]').fill(sa)
-    op.locator('[name=target]').fill('1')
-    op.locator('[name=fundingMinutes]').fill('30')
-    op.locator('[name=fulfillmentMinutes]').fill('30')
-    op.locator('#createProtected button[type=submit]').click()
+    form=op.locator('#createProtected')
+    form.wait_for(state='visible',timeout=20000)
+    form.locator('[name=title]').fill('Native extension testnet group order')
+    form.locator('[name=items]').fill('Disposable QA only · 1 shared order')
+    form.locator('[name=supplier]').fill(sa)
+    form.locator('[name=target]').fill('1')
+    form.locator('[name=fundingMinutes]').fill('30')
+    form.locator('[name=fulfillmentMinutes]').fill('30')
+    form.locator('button[type=submit]').click()
+    op.locator('#reviewProtected').wait_for(state='visible',timeout=20000)
+    record('Native organizer fixed order reviewed in production')
     tx('organizer',o,op,oa,ow,'create-reject',op.locator('#signCreateProtected'),reject=True)
     tx('organizer',o,op,oa,ow,'create-order',op.locator('#signCreateProtected'))
     link=op.url;E['orderLink']=link
