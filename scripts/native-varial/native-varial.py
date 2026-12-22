@@ -81,7 +81,11 @@ def fresh_context(pw,role,root):
     p.get_by_test_id('account-creator-password-input').fill(pwd)
     p.get_by_test_id('account-creator-confirm-password-input').fill(pwd)
     stage=role+': accept standard Testnet wallet onboarding'
-    p.get_by_test_id('account-creator-termsOfUse-input').check()
+    # The official custom checkbox is visually decorated; keyboard interaction is supported.
+    terms=p.locator('#termsOfUse-input')
+    terms.focus(timeout=12000)
+    terms.press('Space',timeout=12000)
+    require(terms.is_checked(),'Native wallet terms checkbox not selected')
     stage=role+': confirm onboarding password'
     p.get_by_test_id('account-creator-submit').click()
     stage=role+': import disposable mnemonic into native UI'
