@@ -1,0 +1,39 @@
+name: Verify genuine Varial extension on Sako Testnet
+on:
+  push:
+    branches: [native-varial-testnet-qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - name: Install pinned browser test dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/native-varial-env"
+          "$RUNNER_TEMP/native-varial-env/bin/pip" install playwright==1.58.2 cryptography==46.0.5 mnemonic==0.21
+          "$RUNNER_TEMP/native-varial-env/bin/python" -m playwright install --with-deps chromium
+      - name: Download and verify official Varial distribution
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-varial-out"
+          curl --fail --silent --show-error --location --max-time 60 -o "$RUNNER_TEMP/varial.crx" 'https://clients2.google.com/service/update2/crx?response=redirect&prodversion=143.0.0.0&acceptformat=crx3&x=id%3Dbcacfldlkkdogcmkkibnjlakofdplcbk%26uc'
+          echo "a35f8c7a908ad0d54ee2165b8a19a6682d167c5007f484ab6021dd3689300b33  $RUNNER_TEMP/varial.crx" | sha256sum -c -
+          "$RUNNER_TEMP/native-varial-env/bin/python" scripts/native-varial/verify-crx.py "$RUNNER_TEMP/varial.crx" "$RUNNER_TEMP/varial-ext" | tee "$RUNNER_TEMP/native-varial-out/package-evidence.json"
+      - name: Exercise native extension via persistent disposable profiles against deployed Sako
+        run: |
+          "$RUNNER_TEMP/native-varial-env/bin/python" scripts/native-varial/native-varial.py "$RUNNER_TEMP/varial-ext" "$RUNNER_TEMP/native-varial-out"
+      - name: Publish sanitized verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-varial-public-testnet-evidence
+          path: |
+            ${{ runner.temp }}/native-varial-out/*.json
+            ${{ runner.temp }}/native-varial-out/*.png
+          retention-days: 7
+          if-no-files-found: warn
