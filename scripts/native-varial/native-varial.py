@@ -109,7 +109,7 @@ def fresh_context(pw,role,root):
         app.wait_for_function("()=>document.querySelector('#protectedStatus').innerText.includes('Switch your wallet to Stellar Testnet before connecting')")
         record('Wrong network connection rejected without signing')
     stage=role+': select Testnet'
-    select_net(p,'Testnet')
+    select_net(p,'Test Net')
     p.close()
     stage=role+': free Testnet XLM'
     initial=fund(addr)
@@ -121,7 +121,7 @@ def connect(role,ctx,app,addr):
     app.locator('#protectedConnect').click(timeout=20000)
     q=open_popup(ctx,'/grant-access',app)
     if q:
-        q.get_by_test_id('grant-access-view').get_by_text('Testnet',exact=False).wait_for(timeout=18000)
+        q.get_by_test_id('grant-access-view').get_by_text(re.compile(r'Test\s*Net',re.I)).wait_for(timeout=18000)
         q.get_by_test_id('grant-access-view').wait_for()
         require('sako-group-orders.vercel.app' in q.locator('body').inner_text(),'Unexpected connection origin')
         q.get_by_test_id('grant-access-connect-button').wait_for(timeout=15000)
