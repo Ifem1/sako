@@ -4,7 +4,7 @@ The full December 22 regression pass used runtime revision `5acb2856eb158f2b81d5
 
 | Check | Reproduction | Result |
 |---|---|---|
-| JavaScript and Testnet read checks | `SAKO_TESTNET_READ=1 npm test` | 104 passed, 0 failed, 0 skipped. Includes fresh V2/V3 signed-receipt reads and controlled journal, wallet adapter, recovery and supplier-discovery tests. |
+| JavaScript and Testnet read checks | `SAKO_TESTNET_READ=1 npm test` | 104 baseline passed; after the final asset-heading correction, 105 passed, 0 failed, 0 skipped. Includes fresh V2/V3 signed-receipt reads and controlled journal, wallet adapter, recovery and supplier-discovery tests. |
 | Frontend bundle and dependencies | `npm ci && npm run build`; `npm audit --omit=dev --audit-level=high` | Build passed; production dependency audit found zero known vulnerabilities in the npm advisory result. It is not a comprehensive security audit. |
 | Protected XLM verifier | `node scripts/verify-protected-evidence.mjs` | 17 checks passed. No failures or unavailable checks. |
 | Official USDC verifier | `node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json --official-usdc` | 19 checks passed. No failures or unavailable checks. Confirmed conditions, transfers and exact terminal balances. |
@@ -19,3 +19,5 @@ The full December 22 regression pass used runtime revision `5acb2856eb158f2b81d5
 The shared journal is browser-local. Controlled faults cover mismatched, interrupted and unresolved outcomes, but no write was resent to force a failure on Stellar Testnet. Browser width testing is not physical-device or screen-reader certification. See [evidence types and receipts](EVIDENCE.md) and the [acceptance matrix](ACCEPTANCE.md) for open checks. Compare the exact new production revision against its workflow before using these results for submission.
 
 **Native Varial:** genuine version 5.54.0 extension loaded in an independent approved Chromium runner; three actual Sako wallet connections and reconnect passed, as did wrong-network rejection. Native signing popup did not appear after the real order review and no native Sako settlement was credited. [Exact evidence and limitations](evidence/NATIVE_VARIAL.md).
+
+**Final UI correction:** fresh USDC capture review exposed a contribution confirmation title saying XLM despite the correct USDC amount and signed transaction. The heading now uses the verified asset; network fees remain XLM. A new local signing-review regression checks both title/amounts and cancellation. Complete network-enabled JavaScript suite: 105 passed, zero failed or skipped; build passed. The final video uses actual confirmed contribution states, not the old title.

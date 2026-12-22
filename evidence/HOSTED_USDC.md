@@ -40,3 +40,5 @@ No API keys, private keys, real balances, accounts on mainnet, signed envelopes,
 An additional unsigned, non-broadcast Stellar RPC simulation of an already-refunded buyer's repeat refund was rejected by the actual deployed contract with `HostError: Error(Contract, #6)` (the no-remaining-contribution condition). This is a genuine network simulation, not an executed duplicate claim. Verified instance hashes, TTL/ledger snapshots and this rejection appear in `hosted-usdc-independent-checks-2026-12-22.json`.
 
 Fresh verification result: **26 passed, zero failed**. [Output](hosted-usdc-verifier-output.txt).
+
+**Release correction:** the reviewed capture exposed a presentation-only mismatch: the contribution review title said XLM even though the amount and authorized asset were correctly USDC. The final source corrects the title to use its validated asset and adds a regression for both XLM and USDC. All recorded signed transactions and the confirmed balance/escrow measurements are unchanged.
