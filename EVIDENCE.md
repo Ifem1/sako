@@ -61,3 +61,7 @@ node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json -
 
 - [Production USDC setup](evidence/HOSTED_USDC_SETUP.md): three official trustlines, a fresh protected order and acceptance by its named supplier were signed in the hosted application and independently reconciled. No browser-run terminal payout or refund is claimed for that order. The separate canonical USDC cases above prove terminal behavior.
 - [Encrypted backup restored in a clean Firefox profile](https://stellar.expert/explorer/testnet/tx/2fc2d07fd52acbd511971cbc47f749df5985cd4ac4bff235b4bb7486779de37f): the hosted UI rejected an incorrect passphrase, restored and unlocked the same public address, and let the signer reject one review before approving a new protected quote. The confirmed quote had no contribution or payout. This is browser-local Testnet signing, not extension signing.
+
+## December 22 evidence preservation and regression
+
+[Fresh regression checks](evidence/FINAL_REGRESSION.md) revalidated all prior receipts. The [storage-only maintenance transaction](https://stellar.expert/explorer/testnet/tx/502bb7c5d0cd20e1ed53b0b3a38dfd5f4ddea4564d7595583e237e1e5af9ab8f) extended four at-risk live V2 contributor records to ledger 6,580,837; no contributor values or payments changed. [Record digests and fee](evidence/ttl-maintenance-report.json). Both disposable archive probes remained live; local archive fixtures passed, actual archive restoration remains unverified. See [storage record](evidence/ARCHIVE-VERIFICATION-2026-12-22.md).

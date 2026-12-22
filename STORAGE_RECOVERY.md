@@ -43,3 +43,5 @@ A separate, freshly created hosted Testnet fixture was inspected at ledger **6,3
 ## December 22 recheck
 
 [Fresh RPC ledger record and exact deployed WASM fixture verification](evidence/ARCHIVE-VERIFICATION-2026-12-22.md) confirm that both disposable instances remained live at ledger 6,380,797. Both controlled V2/V3 host fixtures passed again. To repeat the read-only TTL inspection, run `node scripts/inspect-archive-ttl.mjs` after `npm ci`. It reports live entries and distinguishes a missing entry from authoritative archival indications. No live restore was warranted.
+
+A separate, confirmed, storage-only [TTL maintenance receipt](https://stellar.expert/explorer/testnet/tx/502bb7c5d0cd20e1ed53b0b3a38dfd5f4ddea4564d7595583e237e1e5af9ab8f) extended the four at-risk historical V2 participant entries through ledger 6,580,837. Their values were unchanged, fee was 0.0708201 test XLM and no payments were made. This preserves the existing judge data; it is not archival restoration. [Exact before/after records](evidence/ttl-maintenance-report.json).

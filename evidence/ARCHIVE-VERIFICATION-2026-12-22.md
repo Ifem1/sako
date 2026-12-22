@@ -45,3 +45,25 @@ The existing `SAKO_RECOVERY_WASM` override can point at the precise downloaded b
 ## Remaining live gap
 
 No genuinely archived disposable instance or participant record was confirmed. Therefore no native restoration, successful live restore transaction, or resumed operation following a live restoration is claimed. The exact deployed contract behavior and storage-only restoration preparation/signing logic are locally verified. The network-dependent live archive gate remains blocked.
+
+## Separate live TTL maintenance (not archive restoration)
+
+The historical V2 participant records were at risk of expiring before the hackathon deadline. To preserve the judge evidence, one fee-only maintenance transaction extended exactly four live `Participant` storage entries from the two historical V2 proof contracts. No disposable instance was extended to manufacture or prevent an archival scenario. No V3 record needed attention.
+
+A live simulation confirmed a single `ExtendFootprintTTL` operation with a read-only footprint limited to those four persistent data keys (no read-write keys), target 200,000 ledgers, fee below the 1 test XLM cap. A separately generated disposable Testnet account obtained free XLM from Friendbot. A second simulation using this new payer reviewed the same exact scope, and the transaction was signed and submitted once.
+
+- [Confirmed storage-only maintenance receipt](https://stellar.expert/explorer/testnet/tx/502bb7c5d0cd20e1ed53b0b3a38dfd5f4ddea4564d7595583e237e1e5af9ab8f), ledger **6,380,837**.
+- Prior record TTLs: 6,485,815 / 6,485,817 / 6,485,823 / 6,485,824. All four now live through **6,580,837**.
+- Fee bid was 828,790 stroops; actual fee 708,201 stroops (0.0708201 test XLM). Payer balance decreased from 10,000 to 9,999.9291799 test XLM, equal to the charged fee. No real funds or fees.
+- Before/after SHA-256 digests of all four ledger entry data values match exactly. There were no token transfers, settlement, refunds, or altered contributor values. The confirmed envelope was checked for exactly one TTL extension operation with the exact reviewed footprint and zero write keys.
+- Sanitized exact scope, before/after value digests, ledger references, receipt and fee reconciliation are recorded in `ttl-maintenance-report.json`.
+
+This genuine on-chain operation extended storage that was already live. It **does not** satisfy the externally blocked live archival restoration acceptance criterion. It protects the existing judge evidence without manufacturing an archive condition.
+
+Operation definition: [Stellar documentation — Extend Footprint TTL](https://developers.stellar.org/docs/learn/fundamentals/transactions/list-of-operations#extend-footprint-ttl). Stellar permits an account to pay TTL rent for live Soroban state using this standalone operation.
+
+After maintenance, rerunning the independent historical V2 evidence verifier returned **17 pass, 0 fail, 0 unavailable**, revalidating exact public transaction records, code, arguments and native XLM transfer events:
+
+```sh
+node scripts/verify-protected-evidence.mjs evidence/protected-testnet.json
+```
