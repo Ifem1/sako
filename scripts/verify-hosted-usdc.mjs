@@ -1,5 +1,5 @@
-/** Public-only independent verification. Does not sign, submit, or fund. 
- * From Sako checkout with dependencies installed: 
+/** Public-only independent verification. Does not sign, submit, or fund.
+ * From Sako checkout with dependencies installed:
  *   node scripts/verify-hosted-usdc.mjs evidence/hosted-usdc-browser-2026-12-22.json
  */
 import {readFile} from 'node:fs/promises';

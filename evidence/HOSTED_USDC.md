@@ -1,5 +1,5 @@
 # Hosted canonical USDC browser verification (2026-12-22)
- 
+
 - Public app: https://sako-group-orders.vercel.app/protected
 - Source revision initially verified: `5acb2856eb158f2b81d50d30696db9e23a0a5de9`
 - Browser: real Firefox 153.0 (Playwright persistent browser context), normal app interactions, isolated profile. In a managed environment, its provided CA was imported into that isolated profile's NSS trust store, without disabling TLS certificate checking.
@@ -10,7 +10,7 @@
 - Every signed action is recorded only after independently querying the public Stellar RPC and confirming the exact transaction hash SUCCESS. Public Horizon balance verification and unsigned contract simulation cross-check state. Public explorer: https://stellar.expert/explorer/testnet/tx/{hash}.
 - State values from contract/RPC are integer stroops; divide by 10^7 to read USDC. Account balances from Horizon are decimal strings.
 - No browser profile, passphrase, key, or wallet backup belongs in the repository. Do not use existing production wallets. For reproduction, create fresh encrypted Testnet wallets and confirm the current path quote and spending cap; obtain free test XLM beforehand. Do not auto-retry an uncertain submission.
- 
+
 Run a fresh browser using Playwright and a Testnet-compatible context. For each buyer and supplier use Save a wallet for later; acknowledge Testnet-only limits, create with a unique passphrase, unlock, check or fund test XLM, expand the USDC panel, verify the missing trustline, and authorize its reviewed change-trust transaction. Fund the buyers' canonical USDC with the official Circle faucet or a bounded direct path payment. Require exact issuer and authorized trustline.
 
 Create protected orders with an agreed supplier address, 1.0 test USDC payout target, and a 0.5 test USDC timeout/refund target. For each action, use the shared order link, unlock the role's wallet, check funding, refresh Stellar data, choose the visible action, review the exact fee, and sign. The refund fixture is intentionally started first to wait for its real deadline while the payout is performed. Follow UI eligibility rather than forcing time or fabricating results. Use the corresponding public transaction receipts, ledger states and verified before/after balances in the evidence JSON.

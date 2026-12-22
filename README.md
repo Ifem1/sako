@@ -24,6 +24,10 @@ Protected orders support **test XLM** and **official Circle test USDC**. [USDC s
 
 [Wallet types and encrypted backups](TESTNET_WALLET.md) · [Read-only discovery coverage](DISCOVERY.md) · [Judge verification steps](JUDGES.md)
 
+## Verified on Stellar Testnet
+
+A fresh hosted browser run confirmed the complete USDC payout and individual refund journeys with three separate encrypted Testnet wallets: funding alone held the balance, minority approval did not release it, the supplier received exactly 1 test USDC, and a separate expired order returned 0.2 and 0.3 test USDC. Both escrows ended at zero. [Read the measured browser evidence](evidence/HOSTED_USDC.md) and run the public verifier (26 checks). Native Varial connection and reconnection passed; [native signing remains unverified](evidence/NATIVE_VARIAL.md). The supported embedded Testnet wallet completes the actual lifecycle.
+
 ## Run and reproduce
 
 Use Node.js 24 to match CI. Run the local app at `http://127.0.0.1:4173/judge`.
@@ -39,6 +43,7 @@ Run `SAKO_TESTNET_READ=1 npm test` to add live Testnet reads. To independently v
 ```sh
 node scripts/verify-protected-evidence.mjs evidence/protected-testnet.json
 node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json --official-usdc
+node scripts/verify-hosted-usdc.mjs evidence/hosted-usdc-browser-2026-12-22.json
 ```
 
 ### Reproduce the contract builds
