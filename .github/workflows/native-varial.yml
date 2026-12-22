@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   native-extension:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
@@ -15,8 +15,8 @@ jobs:
           persist-credentials: false
       - name: Install pinned browser test dependencies
         run: |
-          python -m venv "$RUNNER_TEMP/native-varial-env"
-          "$RUNNER_TEMP/native-varial-env/bin/pip" install playwright==1.58.2 cryptography==46.0.5 mnemonic==0.21
+          python3.12 -m venv "$RUNNER_TEMP/native-varial-env"
+          "$RUNNER_TEMP/native-varial-env/bin/pip" install playwright==1.62.0 cryptography==50.0.0 mnemonic==0.21
           "$RUNNER_TEMP/native-varial-env/bin/python" -m playwright install --with-deps chromium
       - name: Download and verify official Varial distribution
         run: |
