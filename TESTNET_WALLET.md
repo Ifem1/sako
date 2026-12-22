@@ -37,3 +37,7 @@ SAKO_TESTNET_WRITE=1 node examples/restore-wallet-testnet.mjs /tmp/sako-restore-
 ```
 
 This uses a freshly generated isolated test wallet, a random throwaway password, and the official free faucet. It restores an encrypted backup in Node Web Crypto, refuses a wrong password, signs a fee-only quote through the same intention-scoped adapter, and independently rereads the order. No password, backup or secret is printed. Use a new journal file and reconcile any unresolved transaction before running another write. Browser file upload and native extension signing are separate tests.
+
+### Genuine native extension verification
+
+[Native Varial verification](evidence/NATIVE_VARIAL.md) records the exact official extension package and actual browser behavior: initial connection, public-address identification, Test Net selection, Main Net rejection, and disconnect/reconnect passed. Interactive native transaction signing did not complete; the no-extension Testnet path is separately verified and available.

@@ -1,0 +1,20 @@
+[
+  {
+    "contract": "CCOFYUTBHEUB2UBKIJQV3US7HCFSD2XH2TUQDOGDCGHHGC2BYZOTNVSB",
+    "wasm": "e7dfa19cf59d8e3cbce74e11c26bbbace523e325581c5ed79a961a511ef625c4",
+    "liveUntilLedgerSeq": 6501832,
+    "lastModifiedLedgerSeq": 6380982
+  },
+  {
+    "contract": "CCKAIRXEXNZUDAULELMKXM567TS5AXGHSTBTWEHLIBO7VXVCUSEFVLCA",
+    "wasm": "e7dfa19cf59d8e3cbce74e11c26bbbace523e325581c5ed79a961a511ef625c4",
+    "liveUntilLedgerSeq": 6501851,
+    "lastModifiedLedgerSeq": 6380928
+  },
+  {
+    "kind": "duplicate refund rejected in unsigned public RPC simulation, not broadcast",
+    "contract": "CCOFYUTBHEUB2UBKIJQV3US7HCFSD2XH2TUQDOGDCGHHGC2BYZOTNVSB",
+    "actor": "GCHIQEX6U7DSVN42KC75WYCXGSLGZDIMYDOCWPFHM6SER7GRM2ZKWDUF",
+    "error": "HostError: Error(Contract, #6)"
+  }
+]

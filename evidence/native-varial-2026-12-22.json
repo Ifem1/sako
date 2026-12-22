@@ -1,0 +1,96 @@
+{
+  "network": "Stellar Testnet",
+  "origin": "https://sako-group-orders.vercel.app",
+  "extension": "Varial 5.54.0",
+  "commit": "414de6f29b14d2819c076c22f4c1b7d835f437ca",
+  "checks": [
+    {
+      "check": "organizer: authentic service worker alive",
+      "version": "5.54.0"
+    },
+    {
+      "check": "organizer: disposable native wallet created",
+      "address": "GBBFZLFKO4QKSRLVY5FA5V6WTUMGP5SLB3PNM6PV3H3VR2OW54RPFAR3"
+    },
+    {
+      "check": "Wrong network connection rejected without signing"
+    },
+    {
+      "check": "organizer: configured official Test Net",
+      "address": "GBBFZLFKO4QKSRLVY5FA5V6WTUMGP5SLB3PNM6PV3H3VR2OW54RPFAR3"
+    },
+    {
+      "check": "supplier: authentic service worker alive",
+      "version": "5.54.0"
+    },
+    {
+      "check": "supplier: disposable native wallet created",
+      "address": "GCU7YCXZZJTDNHOUIG6KOXHYUDIHCB2OSOGLRVJJTPWW6RVGORA6ENWV"
+    },
+    {
+      "check": "supplier: configured official Test Net",
+      "address": "GCU7YCXZZJTDNHOUIG6KOXHYUDIHCB2OSOGLRVJJTPWW6RVGORA6ENWV"
+    },
+    {
+      "check": "member: authentic service worker alive",
+      "version": "5.54.0"
+    },
+    {
+      "check": "member: disposable native wallet created",
+      "address": "GBLH2D5SEHRRV2JE365B3IPTMPMRMKTYCHROG4NHXOMCVELJZL57PCFM"
+    },
+    {
+      "check": "member: configured official Test Net",
+      "address": "GBLH2D5SEHRRV2JE365B3IPTMPMRMKTYCHROG4NHXOMCVELJZL57PCFM"
+    },
+    {
+      "check": "organizer: Testnet funding independently confirmed",
+      "address": "GBBFZLFKO4QKSRLVY5FA5V6WTUMGP5SLB3PNM6PV3H3VR2OW54RPFAR3",
+      "balance": "8.0000000"
+    },
+    {
+      "check": "organizer: Sako connected to verified address",
+      "address": "GBBFZLFKO4QKSRLVY5FA5V6WTUMGP5SLB3PNM6PV3H3VR2OW54RPFAR3"
+    },
+    {
+      "check": "supplier: Testnet funding independently confirmed",
+      "address": "GCU7YCXZZJTDNHOUIG6KOXHYUDIHCB2OSOGLRVJJTPWW6RVGORA6ENWV",
+      "balance": "8.0000000"
+    },
+    {
+      "check": "supplier: Sako connected to verified address",
+      "address": "GCU7YCXZZJTDNHOUIG6KOXHYUDIHCB2OSOGLRVJJTPWW6RVGORA6ENWV"
+    },
+    {
+      "check": "member: Testnet funding independently confirmed",
+      "address": "GBLH2D5SEHRRV2JE365B3IPTMPMRMKTYCHROG4NHXOMCVELJZL57PCFM",
+      "balance": "8.0000000"
+    },
+    {
+      "check": "member: Sako connected to verified address",
+      "address": "GBLH2D5SEHRRV2JE365B3IPTMPMRMKTYCHROG4NHXOMCVELJZL57PCFM"
+    },
+    {
+      "check": "Sako disconnect succeeded"
+    },
+    {
+      "check": "organizer: Sako connected to verified address",
+      "address": "GBBFZLFKO4QKSRLVY5FA5V6WTUMGP5SLB3PNM6PV3H3VR2OW54RPFAR3"
+    },
+    {
+      "check": "Connection restored across page reload"
+    },
+    {
+      "check": "Native organizer fixed order reviewed in production"
+    },
+    {
+      "check": "Stopped: organizer: create-reject waiting for genuine sign popup",
+      "exceptionType": "RuntimeError"
+    }
+  ],
+  "receipts": [],
+  "blocked": {
+    "stage": "organizer: create-reject waiting for genuine sign popup",
+    "exceptionType": "RuntimeError"
+  }
+}

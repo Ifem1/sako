@@ -1,0 +1,21 @@
+{
+  "extensionId": "bcacfldlkkdogcmkkibnjlakofdplcbk",
+  "version": "5.54.0",
+  "manifestVersion": 3,
+  "packageSha256": "a35f8c7a908ad0d54ee2165b8a19a6682d167c5007f484ab6021dd3689300b33",
+  "signedArchiveSha256": "516e0513101fc0dbf6576e013218681a14127758b784179d205af33c0d806b7f",
+  "extensionKeySha256": "12025b3baa3e62caa81d9b0ae53fb21a50f824dd420cae2b66222a915bed3edf",
+  "signatureVerified": true,
+  "background": {
+    "service_worker": "background.min.js"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_icon": {
+      "16": "images/icon16.png",
+      "32": "images/icon32.png",
+      "48": "images/icon48.png",
+      "128": "images/icon128.png"
+    }
+  }
+}

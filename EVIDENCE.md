@@ -65,3 +65,9 @@ node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json -
 ## December 22 evidence preservation and regression
 
 [Fresh regression checks](evidence/FINAL_REGRESSION.md) revalidated all prior receipts. The [storage-only maintenance transaction](https://stellar.expert/explorer/testnet/tx/502bb7c5d0cd20e1ed53b0b3a38dfd5f4ddea4564d7595583e237e1e5af9ab8f) extended four at-risk live V2 contributor records to ledger 6,580,837; no contributor values or payments changed. [Record digests and fee](evidence/ttl-maintenance-report.json). Both disposable archive probes remained live; local archive fixtures passed, actual archive restoration remains unverified. See [storage record](evidence/ARCHIVE-VERIFICATION-2026-12-22.md).
+
+[Genuine Varial native connection evidence](evidence/NATIVE_VARIAL.md) was added on December 22. It proves actual official-extension loading, Testnet selection, connection and reconnect, not native signing or settlement. The separate supported browser-local wallets are the verified signing path.
+
+## Complete fresh hosted USDC execution (Dec 22)
+
+[Full hosted lifecycle report](evidence/HOSTED_USDC.md) and [public registry](evidence/hosted-usdc-browser-2026-12-22.json) record 16 actual app-signed actions, two independently confirmed bounded canonical-USDC acquisitions, three participant trustlines, pinned V3 code, exact held/minority/settled and timeout/refunded states. The supplier received exactly 1 test USDC, while the timeout order paid individual claims of 0.2 and 0.3 test USDC. Both escrow balances are zero. The old historical USDC evidence remains unchanged. Run `node scripts/verify-hosted-usdc.mjs evidence/hosted-usdc-browser-2026-12-22.json` to verify public receipts independently.

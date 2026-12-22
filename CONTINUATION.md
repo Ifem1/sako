@@ -13,6 +13,8 @@ SAKO_TESTNET_READ=1 npm test
 npm audit --omit=dev --audit-level=high
 node scripts/verify-protected-evidence.mjs
 node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json --official-usdc
+node scripts/verify-hosted-usdc.mjs evidence/hosted-usdc-browser-2026-12-22.json
+node scripts/inspect-archive-ttl.mjs
 for journal in evidence/sdk-lifecycle-testnet/*.jsonl; do
   node examples/verify-sdk-lifecycle-testnet.mjs "$journal" || exit
 done
