@@ -111,9 +111,7 @@ def fresh_context(pw,role,root):
     stage=role+': select Testnet'
     select_net(p,'Test Net')
     p.close()
-    stage=role+': free Testnet XLM'
-    initial=fund(addr)
-    record(role+': Testnet funding independently confirmed',address=addr,balance=initial)
+    record(role+': configured official Test Net',address=addr)
     return ctx, app, addr, pwd
 def connect(role,ctx,app,addr):
     global stage
@@ -175,6 +173,27 @@ def main():
     roles={}
     for role in ('organizer','supplier','member'):
         roles[role]=fresh_context(pw,role,pathlib.Path(root))
+    # Keep the original native browser sessions and keys alive; expose only public addresses.
+    addresses={r:data[2] for r,data in roles.items()}
+    funding_file=OUT/'funding-addresses.json'
+    funding_file.write_text(json.dumps({'network':'Stellar Testnet','minimumSpendableXlm':6,'addresses':addresses,'warning':'Disposable native accounts only. Test XLM, never real funds. The runner will expire.'},indent=2)+'\n')
+    stage='waiting for free Testnet funding across three native wallets'
+    for role,addr in addresses.items():
+        try:jget('https://friendbot.stellar.org/?addr='+addr)
+        except Exception:pass
+    funding_deadline=time.monotonic()+240
+    while time.monotonic()<funding_deadline:
+        funded={}
+        for role,addr in addresses.items():
+            try:
+                bal=xlm(addr)
+                if bal>D(5):funded[role]=str(bal)
+            except Exception:pass
+        if len(funded)==3:break
+        time.sleep(5)
+    require(len(funded)==3,'All three disposable accounts were not funded by the 4-minute deadline')
+    for role,addr in addresses.items():
+        record(role+': Testnet funding independently confirmed',address=addr,balance=funded[role])
         connect(role,*roles[role][:3])
     o,op,oa,ow=roles['organizer']; s,sp,sa,sw=roles['supplier']; m,mp,ma,mw=roles['member']
     stage='organizer: disconnect/reconnect'
