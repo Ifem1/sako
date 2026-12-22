@@ -1,6 +1,6 @@
 # Verification results
 
-The independently reviewed baseline was `ca772300b07b8086e9832707bdd9248310a7692f` ([passing CI](https://github.com/Ifem1/sako/actions/runs/50886361030)). The checks below keep controlled browser tests, local Soroban execution and genuine Stellar Testnet evidence separate.
+The full December 22 regression pass used runtime revision `5acb2856eb158f2b81d50d30696db9e23a0a5de9` ([passing CI](https://github.com/Ifem1/sako/actions/runs/50904424639)). See the [fresh regression record](evidence/FINAL_REGRESSION.md). The checks below keep controlled browser tests, local Soroban execution and genuine Stellar Testnet evidence separate.
 
 | Check | Reproduction | Result |
 |---|---|---|
@@ -12,7 +12,7 @@ The independently reviewed baseline was `ca772300b07b8086e9832707bdd9248310a7692
 | Contract releases | [Pinned hashes/build instructions](README.md), [GitHub Actions](https://github.com/Ifem1/sako/actions) | V1, V2 and V3 deployed contracts are unchanged. Fresh locked builds matched all three deployed hashes exactly. V1 requires its historical compiler dependency-path remap; the README build helper verifies it. CI tests V1 compatibility and both protected releases. |
 | Supplier workspace | [Read-only discovery scope](DISCOVERY.md) | Genuine unsigned Horizon/RPC reads rediscovered an order the supplier had not accepted and a separate settled order. No global supplier inbox or plaintext invitation recovery. |
 | Hosted USDC setup | [Browser receipts and independent reconciliation](evidence/HOSTED_USDC_SETUP.md) | Three official trustlines, order creation and supplier acceptance confirmed. Hosted terminal lifecycle was interrupted; the separate canonical terminal evidence passed. |
-| Hosted browser sizing | Direct route loads at 360, 768 and 1440 CSS px | 78 baseline checks across Chromium and Firefox (13 routes × 3 widths × 2 browsers). No horizontal overflow or uncaught errors in those readings. WebKit could not launch in this environment. |
+| Hosted browser sizing | Direct route loads at 360, 768 and 1440 CSS px | Fresh Firefox 153: 39/39 at 360, 768 and 1440 CSS px; managed Chrome desktop: 13/13 routes and four historical paid/refunded examples. All 13 direct GETs succeeded. Separate previous Chromium/Firefox multi-width baseline: 78 checks. WebKit not verified. |
 | Encrypted wallet in a clean browser profile | [Hosted Firefox signature](https://stellar.expert/explorer/testnet/tx/2fc2d07fd52acbd511971cbc47f749df5985cd4ac4bff235b4bb7486779de37f) | Same address after reload and restore; incorrect password and declined signing review rejected. Authorized quote confirmed, one operation and 639,667 stroops charged. No contribution paid. |
 | Recovery | [Storage recovery tests and live TTLs](STORAGE_RECOVERY.md) | Scoped V2/V3 review, signer and quote tests passed. Separate pinned-WASM local V2 and V3 archival fixtures passed. Actual archived-entry restoration remains unverified; a real live TTL read does not establish restoration. |
 

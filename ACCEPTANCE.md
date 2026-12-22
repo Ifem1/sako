@@ -1,6 +1,6 @@
 # Sako protected settlement acceptance
 
-Baseline for this release review: `ca772300b07b8086e9832707bdd9248310a7692f`. Verify the production Git revision independently. Simulation, controlled tests, live read-only queries and signed Testnet receipts are separate kinds of proof.
+Runtime baseline for the December 22 final verification pass: `5acb2856eb158f2b81d50d30696db9e23a0a5de9`. Verify the latest production Git revision independently; documentation and evidence-only updates do not change deployed contract identities. Simulation, controlled tests, live read-only queries and signed Testnet receipts are separate kinds of proof.
 
 | ID | Priority | Requirement | Where and how to check | Baseline / release gate |
 |---|---|---|---|---|
@@ -14,8 +14,8 @@ Baseline for this release review: `ca772300b07b8086e9832707bdd9248310a7692f`. Ve
 | S08 | P0 | Unavailable/archived information cannot be presented as a verified zero or followed by a signature request | Safe reads in SDK, unavailable UI, TTL tests; separately label live restoration evidence | Separate storage-only recovery and fail-closed responses tested; real archive restoration not verified |
 | S09 | P0 | Guest can inspect verified terms and status; clear supplier/contributor next action | Fresh signed-out browser on desktop and mobile, including v1 route regressions | Hosted preview showed both outcomes without a wallet; 360/390/430/768px frames were readable with no horizontal overflow (not physical-device testing) |
 | S10 | P0 | Signing uses Stellar Testnet only; declined signature sends nothing; account and network checked | Browser facade tests, disposable signed test evidence, separately identify real extension tests | Hosted temporary-wallet review and signature plus complete signed lifecycle via app handlers verified; native Varial popup not verified |
-| S11 | P0 | Release candidate remains on separate branch and preview pending all core checks | Compare GitHub branch and Vercel deployments, then verify signed-out preview | The review checkpoint is separate from production. Compare exact CI and Vercel Git metadata at promotion. |
-| S12 | P1 | Evidence reproducible without trust in a screenshot or demo | Run read-only verifier and compare every transaction, invocation and native transfer | 17 independent ledger checks passed |
+| S11 | P0 | Release candidate remains on separate branch and preview pending all core checks | Compare GitHub branch and Vercel deployments, then verify signed-out preview | The reviewed runtime baseline is on production; final evidence and documentation checkpoints are tested separately before promotion. Compare exact CI and Vercel Git metadata. |
+| S12 | P1 | Evidence reproducible without trust in a screenshot or demo | Run read-only verifier and compare every transaction, invocation and native transfer | 17 XLM and 19 official Circle Testnet USDC ledger checks passed |
 | S13 | P1 | Prototype limitations and role assumptions clear | README, threat-model review, guest walkthrough | Documented; not an independent audit |
 | S14 | P1 | Demo, READMEs, submission describe the same release | Verify before merging/submitting; no stale demo/claims | Exact-release pitch and storyboard are available; final MP4 not verified. |
 | S15 | P1 | Optional stablecoin is verified, not an arbitrary lookalike | Confirm official Testnet issuer, faucet, trustline, and signed proof first | Official Circle Testnet asset verified with a signed V3 payout and separate signed refunds. |
