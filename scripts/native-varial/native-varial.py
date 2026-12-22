@@ -72,18 +72,31 @@ def fresh_context(pw,role,root):
     record(role+': authentic service worker alive',version='5.54.0')
     stage=role+': onboarding'
     p=extension_page(ctx,'/welcome')
+    stage=role+': click Import wallet'
     p.get_by_role('button',name='Import wallet',exact=True).click(timeout=20000)
     phrase=Mnemonic('english').generate(strength=128); addr=public_address(phrase)
     pwd=secrets.token_urlsafe(22)
     # Never print raw exceptions or launch tracing while handling onboarding secrets.
+    stage=role+': enter disposable wallet password'
     p.get_by_test_id('account-creator-password-input').fill(pwd)
     p.get_by_test_id('account-creator-confirm-password-input').fill(pwd)
+    stage=role+': accept standard Testnet wallet onboarding'
     p.get_by_test_id('account-creator-termsOfUse-input').check()
+    stage=role+': confirm onboarding password'
     p.get_by_test_id('account-creator-submit').click()
+    stage=role+': import disposable mnemonic into native UI'
     for i,word in enumerate(phrase.split(),1):p.locator('#MnemonicPhrase-'+str(i)).fill(word)
     phrase=None
+    stage=role+': submit native wallet import'
     p.get_by_role('button',name='Import',exact=True).click(timeout=20000)
-    p.wait_for_url('**/recover-account-success',timeout=30000)
+    stage=role+': wait for wallet import confirmation'
+    try:
+        p.get_by_text('You’re all set!',exact=True).wait_for(timeout=30000)
+    except Exception:
+        # Route pathname only; never log URL parameters, rendered text, DOM values or private inputs.
+        E['lastOnboardingRoute']=p.url.partition('#')[2].split('?',1)[0]
+        E['invalidMnemonicMessage']=p.get_by_text('Invalid mnemonic phrase',exact=True).count()>0
+        raise
     record(role+': disposable native wallet created',address=addr)
     app=ctx.new_page();app.goto(BASE+'/protected',wait_until='domcontentloaded')
     if role=='organizer':
@@ -139,9 +152,9 @@ def tx(role,ctx,app,addr,pwd,label,button,reject=False):
         pwbox=q.locator('input[type=password]:visible').first
         pwbox.wait_for(timeout=3500)
         pwbox.fill(pwd)
-        q.get_by_role('button',name=re.compile('Confirm|Approve|Submit',re.I)).last.click(timeout=10000)
+        q.get_by_test_id('enter-password-submit').click(timeout=10000)
     except Exception:pass
-    app.wait_for_function("(prev)=>{const e=document.querySelector('#protectedReceipt');return !e.closest('[hidden]') && !!e.href && e.href!==prev && /\/tx\/[a-f0-9]{64}$/.test(e.href)}",arg=old,timeout=65000)
+    app.wait_for_function(r"(prev)=>{const e=document.querySelector('#protectedReceipt');return !e.closest('[hidden]') && !!e.href && e.href!==prev && /\/tx\/[a-f0-9]{64}$/.test(e.href)}",arg=old,timeout=65000)
     url=app.locator('#protectedReceipt').get_attribute('href')
     h=url.split('/')[-1]; require(re.fullmatch('[a-f0-9]{64}',h),'Invalid transaction hash')
     result=None
