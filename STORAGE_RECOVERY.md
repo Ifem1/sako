@@ -39,3 +39,7 @@ At observed ledger 6,371,634, the new [encrypted-backup test order](evidence/enc
 At Testnet ledger **6,372,819**, an unsigned V3 probe found the published USDC payout order's instance and known WASM both live through ledger **6,571,867**. The order read succeeded; the organizer wallet, which never contributed, independently returned no member record. No restoration was necessary, signed, or broadcast. No existing evidence was altered. Live TTL and a successful read are not proof of archive restoration. Controlled V3 tests verify exact version scope, explicit fee review, local signing, and no financial action; wait for an isolated archived fixture to verify an actual network restoration.
 
 A separate, freshly created hosted Testnet fixture was inspected at ledger **6,372,832** without signing or writes: its instance remained live through **6,493,784**, its V3 WASM through **6,571,867**, and the organizer’s never-recorded contribution was affirmatively absent. No immediate disposable archive was available for a live restoration.
+
+## December 22 recheck
+
+[Fresh RPC ledger record and exact deployed WASM fixture verification](evidence/ARCHIVE-VERIFICATION-2026-12-22.md) confirm that both disposable instances remained live at ledger 6,380,797. Both controlled V2/V3 host fixtures passed again. To repeat the read-only TTL inspection, run `node scripts/inspect-archive-ttl.mjs` after `npm ci`. It reports live entries and distinguishes a missing entry from authoritative archival indications. No live restore was warranted.

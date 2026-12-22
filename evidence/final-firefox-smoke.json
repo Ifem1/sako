@@ -4,7 +4,7 @@
     "width": 360,
     "route": "/",
     "status": 200,
-    "title": "Group orders · Sako",
+    "title": "Group orders \u00b7 Sako",
     "overflow": false,
     "docWidth": 360,
     "viewport": 360,
@@ -15,6 +15,445 @@
     ],
     "text": true,
     "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/create",
+    "status": 200,
+    "title": "Create order \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "One order.Many hands.",
+      "Start a shared order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/get-started",
+    "status": 200,
+    "title": "Start with a shared goal \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Start with a shared goal"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/help",
+    "status": 200,
+    "title": "Sako help \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Sako help"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/history",
+    "status": 200,
+    "title": "Transaction history \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Transaction history"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/judge",
+    "status": 200,
+    "title": "Judge walkthrough \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Fully funded doesn\u2019t mean paid."
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/my-wallet",
+    "status": 200,
+    "title": "Look up a testnet wallet \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Look up a testnet wallet"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/order",
+    "status": 200,
+    "title": "Group order \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "One order.Many hands.",
+      "View a Stellar testnet order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/orders",
+    "status": 200,
+    "title": "My Orders \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "One order.Many hands.",
+      "Start a shared order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/protected",
+    "status": 200,
+    "title": "Create a protected order \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Create a protected order"
+    ],
+    "text": true,
+    "emptyLinks": 4,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/refunds",
+    "status": 200,
+    "title": "Refunds \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Refunds"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/settings",
+    "status": 200,
+    "title": "Settings \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Settings"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 360,
+    "route": "/supplier",
+    "status": 200,
+    "title": "Supplier workspace \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 360,
+    "viewport": 360,
+    "headings": [
+      "Supplier workspace"
+    ],
+    "text": true,
+    "emptyLinks": 4,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/",
+    "status": 200,
+    "title": "Group orders \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "One order.Many hands.",
+      "Start a shared order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/create",
+    "status": 304,
+    "title": "Create order \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "One order.Many hands.",
+      "Start a shared order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/get-started",
+    "status": 304,
+    "title": "Start with a shared goal \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Start with a shared goal"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/help",
+    "status": 304,
+    "title": "Sako help \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Sako help"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/history",
+    "status": 304,
+    "title": "Transaction history \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Transaction history"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/judge",
+    "status": 304,
+    "title": "Judge walkthrough \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Fully funded doesn\u2019t mean paid."
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/my-wallet",
+    "status": 304,
+    "title": "Look up a testnet wallet \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Look up a testnet wallet"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/order",
+    "status": 304,
+    "title": "Group order \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "One order.Many hands.",
+      "View a Stellar testnet order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/orders",
+    "status": 304,
+    "title": "My Orders \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "One order.Many hands.",
+      "Start a shared order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/protected",
+    "status": 304,
+    "title": "Create a protected order \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Create a protected order"
+    ],
+    "text": true,
+    "emptyLinks": 4,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/refunds",
+    "status": 304,
+    "title": "Refunds \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Refunds"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/settings",
+    "status": 304,
+    "title": "Settings \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Settings"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 768,
+    "route": "/supplier",
+    "status": 304,
+    "title": "Supplier workspace \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 768,
+    "viewport": 768,
+    "headings": [
+      "Supplier workspace"
+    ],
+    "text": true,
+    "emptyLinks": 4,
     "errors": [],
     "failures": []
   },
@@ -23,156 +462,10 @@
     "width": 1440,
     "route": "/",
     "status": 200,
-    "title": "Group orders · Sako",
+    "title": "Group orders \u00b7 Sako",
     "overflow": false,
     "docWidth": 1440,
     "viewport": 1440,
-    "headings": [
-      "One order.Many hands.",
-      "Start a shared order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/",
-    "status": 200,
-    "title": "Group orders · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "One order.Many hands.",
-      "Start a shared order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/get-started",
-    "status": 200,
-    "title": "Start with a shared goal · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Start with a shared goal"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 1440,
-    "route": "/get-started",
-    "status": 304,
-    "title": "Start with a shared goal · Sako",
-    "overflow": false,
-    "docWidth": 1440,
-    "viewport": 1440,
-    "headings": [
-      "Start with a shared goal"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/get-started",
-    "status": 304,
-    "title": "Start with a shared goal · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Start with a shared goal"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/orders",
-    "status": 200,
-    "title": "My Orders · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "One order.Many hands.",
-      "Start a shared order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 1440,
-    "route": "/orders",
-    "status": 304,
-    "title": "My Orders · Sako",
-    "overflow": false,
-    "docWidth": 1440,
-    "viewport": 1440,
-    "headings": [
-      "One order.Many hands.",
-      "Start a shared order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/orders",
-    "status": 304,
-    "title": "My Orders · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "One order.Many hands.",
-      "Start a shared order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/create",
-    "status": 200,
-    "title": "Create order · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
     "headings": [
       "One order.Many hands.",
       "Start a shared order",
@@ -188,7 +481,7 @@
     "width": 1440,
     "route": "/create",
     "status": 304,
-    "title": "Create order · Sako",
+    "title": "Create order \u00b7 Sako",
     "overflow": false,
     "docWidth": 1440,
     "viewport": 1440,
@@ -204,13 +497,117 @@
   },
   {
     "engine": "firefox",
-    "width": 768,
-    "route": "/create",
+    "width": 1440,
+    "route": "/get-started",
     "status": 304,
-    "title": "Create order · Sako",
+    "title": "Start with a shared goal \u00b7 Sako",
     "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
+    "docWidth": 1440,
+    "viewport": 1440,
+    "headings": [
+      "Start with a shared goal"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 1440,
+    "route": "/help",
+    "status": 304,
+    "title": "Sako help \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 1440,
+    "viewport": 1440,
+    "headings": [
+      "Sako help"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 1440,
+    "route": "/history",
+    "status": 304,
+    "title": "Transaction history \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 1440,
+    "viewport": 1440,
+    "headings": [
+      "Transaction history"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 1440,
+    "route": "/judge",
+    "status": 304,
+    "title": "Judge walkthrough \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 1440,
+    "viewport": 1440,
+    "headings": [
+      "Fully funded doesn\u2019t mean paid."
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 1440,
+    "route": "/my-wallet",
+    "status": 304,
+    "title": "Look up a testnet wallet \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 1440,
+    "viewport": 1440,
+    "headings": [
+      "Look up a testnet wallet"
+    ],
+    "text": true,
+    "emptyLinks": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 1440,
+    "route": "/order",
+    "status": 200,
+    "title": "Group order \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 1440,
+    "viewport": 1440,
+    "headings": [
+      "One order.Many hands.",
+      "View a Stellar testnet order",
+      "My Orders"
+    ],
+    "text": true,
+    "emptyLinks": 2,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "engine": "firefox",
+    "width": 1440,
+    "route": "/orders",
+    "status": 304,
+    "title": "My Orders \u00b7 Sako",
+    "overflow": false,
+    "docWidth": 1440,
+    "viewport": 1440,
     "headings": [
       "One order.Many hands.",
       "Start a shared order",
@@ -223,84 +620,10 @@
   },
   {
     "engine": "firefox",
-    "width": 360,
-    "route": "/order",
-    "status": 200,
-    "title": "Group order · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "One order.Many hands.",
-      "View a Stellar testnet order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 1440,
-    "route": "/order",
-    "status": 200,
-    "title": "Group order · Sako",
-    "overflow": false,
-    "docWidth": 1440,
-    "viewport": 1440,
-    "headings": [
-      "One order.Many hands.",
-      "View a Stellar testnet order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/order",
-    "status": 304,
-    "title": "Group order · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "One order.Many hands.",
-      "View a Stellar testnet order",
-      "My Orders"
-    ],
-    "text": true,
-    "emptyLinks": 2,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/protected",
-    "status": 200,
-    "title": "Create a protected order · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Create a protected order"
-    ],
-    "text": true,
-    "emptyLinks": 4,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
     "width": 1440,
     "route": "/protected",
     "status": 304,
-    "title": "Create a protected order · Sako",
+    "title": "Create a protected order \u00b7 Sako",
     "overflow": false,
     "docWidth": 1440,
     "viewport": 1440,
@@ -314,146 +637,10 @@
   },
   {
     "engine": "firefox",
-    "width": 768,
-    "route": "/protected",
-    "status": 304,
-    "title": "Create a protected order · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Create a protected order"
-    ],
-    "text": true,
-    "emptyLinks": 4,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/supplier",
-    "status": 200,
-    "title": "Supplier workspace · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Supplier workspace"
-    ],
-    "text": true,
-    "emptyLinks": 4,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 1440,
-    "route": "/supplier",
-    "status": 304,
-    "title": "Supplier workspace · Sako",
-    "overflow": false,
-    "docWidth": 1440,
-    "viewport": 1440,
-    "headings": [
-      "Supplier workspace"
-    ],
-    "text": true,
-    "emptyLinks": 4,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/supplier",
-    "status": 304,
-    "title": "Supplier workspace · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Supplier workspace"
-    ],
-    "text": true,
-    "emptyLinks": 4,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/my-wallet",
-    "status": 200,
-    "title": "Look up a testnet wallet · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Look up a testnet wallet"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 1440,
-    "route": "/my-wallet",
-    "status": 304,
-    "title": "Look up a testnet wallet · Sako",
-    "overflow": false,
-    "docWidth": 1440,
-    "viewport": 1440,
-    "headings": [
-      "Look up a testnet wallet"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/my-wallet",
-    "status": 304,
-    "title": "Look up a testnet wallet · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Look up a testnet wallet"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/refunds",
-    "status": 200,
-    "title": "Refunds · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Refunds"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
     "width": 1440,
     "route": "/refunds",
     "status": 304,
-    "title": "Refunds · Sako",
+    "title": "Refunds \u00b7 Sako",
     "overflow": false,
     "docWidth": 1440,
     "viewport": 1440,
@@ -467,95 +654,10 @@
   },
   {
     "engine": "firefox",
-    "width": 768,
-    "route": "/refunds",
-    "status": 304,
-    "title": "Refunds · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Refunds"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/history",
-    "status": 200,
-    "title": "Transaction history · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Transaction history"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 1440,
-    "route": "/history",
-    "status": 304,
-    "title": "Transaction history · Sako",
-    "overflow": false,
-    "docWidth": 1440,
-    "viewport": 1440,
-    "headings": [
-      "Transaction history"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/history",
-    "status": 304,
-    "title": "Transaction history · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Transaction history"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/settings",
-    "status": 200,
-    "title": "Settings · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Settings"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
     "width": 1440,
     "route": "/settings",
     "status": 304,
-    "title": "Settings · Sako",
+    "title": "Settings \u00b7 Sako",
     "overflow": false,
     "docWidth": 1440,
     "viewport": 1440,
@@ -569,120 +671,18 @@
   },
   {
     "engine": "firefox",
-    "width": 768,
-    "route": "/settings",
-    "status": 304,
-    "title": "Settings · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Settings"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/help",
-    "status": 200,
-    "title": "Sako help · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Sako help"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
     "width": 1440,
-    "route": "/help",
+    "route": "/supplier",
     "status": 304,
-    "title": "Sako help · Sako",
+    "title": "Supplier workspace \u00b7 Sako",
     "overflow": false,
     "docWidth": 1440,
     "viewport": 1440,
     "headings": [
-      "Sako help"
+      "Supplier workspace"
     ],
     "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/help",
-    "status": 304,
-    "title": "Sako help · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Sako help"
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 360,
-    "route": "/judge",
-    "status": 200,
-    "title": "Judge walkthrough · Sako",
-    "overflow": false,
-    "docWidth": 360,
-    "viewport": 360,
-    "headings": [
-      "Fully funded doesn’t mean paid."
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 1440,
-    "route": "/judge",
-    "status": 304,
-    "title": "Judge walkthrough · Sako",
-    "overflow": false,
-    "docWidth": 1440,
-    "viewport": 1440,
-    "headings": [
-      "Fully funded doesn’t mean paid."
-    ],
-    "text": true,
-    "emptyLinks": 0,
-    "errors": [],
-    "failures": []
-  },
-  {
-    "engine": "firefox",
-    "width": 768,
-    "route": "/judge",
-    "status": 304,
-    "title": "Judge walkthrough · Sako",
-    "overflow": false,
-    "docWidth": 768,
-    "viewport": 768,
-    "headings": [
-      "Fully funded doesn’t mean paid."
-    ],
-    "text": true,
-    "emptyLinks": 0,
+    "emptyLinks": 4,
     "errors": [],
     "failures": []
   }
