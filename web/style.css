@@ -4,7 +4,8 @@ body { margin:0; background:#fff8f7; color:#402032; font:16px/1.5 system-ui,sans
 header,main,footer { max-width:1280px; margin:auto; padding-inline:clamp(18px,5vw,76px); }
 header { display:flex; align-items:center; justify-content:space-between; height:76px; border-bottom:1px solid #dfc8ce; }
 a { color:inherit; text-underline-offset:4px; }
-.logo { font:bold 40px Georgia; letter-spacing:-3px; text-decoration:none; }
+.logo { display:inline-flex; align-items:center; gap:9px; flex-shrink:0; font:bold 40px Georgia; letter-spacing:-3px; text-decoration:none; }
+.sako-brand-icon { width:.8em; height:.8em; flex-shrink:0; display:block; }
 .brand-mark { display:inline-block; width:.55em; height:.55em; margin-left:.09em; color:#a24764; vertical-align:.025em; }
 .footer-mark { color:#a24764; }
 nav { display:flex; align-items:center; gap:22px; font-size:14px; }
