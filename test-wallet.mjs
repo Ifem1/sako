@@ -5,7 +5,7 @@ import {server} from './network.mjs';
 
 const TESTNET = Networks.TESTNET;
 const WORDS = {
-  create:'Create a protected order', restore_storage:'Restore protected order storage', usdc_trustline:'Create official USDC Testnet trustline', accept:'Accept the supplier quote', contribute:'Contribute test XLM',
+  create:'Create a protected order', restore_storage:'Restore protected order storage', usdc_trustline:'Create official USDC Testnet trustline', accept:'Accept the supplier quote', contribute:'Contribute test funds',
   declare_fulfillment:'Declare fulfillment', approve:'Approve payout', refund:'Claim your refund',
 };
 const HEX = /^[a-f0-9]{64}$/;
@@ -129,7 +129,7 @@ export function newScopedTestnetWallet(key,{confirm, funded=fundFromOfficialFrie
           const tx=TransactionBuilder.fromXDR(transactionXdr,TESTNET);
           checkTransaction(tx,address,expected,wasmHash,enabledUsdc);
           const approved=await confirm({
-            action:expected.action,label:WORDS[expected.action],owner:address,
+            action:expected.action,label:expected.action==='contribute'?`Contribute test ${expected.asset??'XLM'}`:WORDS[expected.action],owner:address,
             supplier:expected.supplier,orderId:expected.orderId,
             amount:expected.amount,fee:BigInt(tx.fee),asset:expected.asset??'XLM',entries:expected.entries,
           });

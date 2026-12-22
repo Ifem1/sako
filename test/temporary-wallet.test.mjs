@@ -39,6 +39,21 @@ test('temporary testnet wallet requires separate funding, explicit review and on
  w.retire();assert.deepEqual(await w.provider.isConnected(),{isConnected:false});
  assert.ok((await w.provider.requestAccess()).error);
 });
+test('contribution review labels the reviewed asset while network fees remain XLM',async()=>{
+ const reviews=[];
+ const w=newTemporaryTestnetWallet({enabledUsdc:true,funded:async()=>({already:true}),
+  confirm:async info=>{reviews.push(info);return false;}});
+ await w.confirmFunding();
+ for(const asset of ['XLM','USDC']){
+  w.arm({action:'contribute',orderId,amount:8n,asset});
+  assert.ok((await sign(w,contribution(w))).error);
+ }
+ assert.deepEqual(reviews.map(({label,asset,amount,fee})=>({label,asset,amount,fee})),[
+  {label:'Contribute test XLM',asset:'XLM',amount:8n,fee:10000n},
+  {label:'Contribute test USDC',asset:'USDC',amount:8n,fee:10000n},
+ ]);
+ w.retire();
+});
 test('temporary wallet refuses mainnet, arbitrary operations, changed amount or destination',async()=>{
  let reviews=0;
  const w=approveWallet({confirm:async()=>{reviews++;return true;}});
