@@ -17,6 +17,7 @@ if(USDC_ASSET.contractId(Networks.TESTNET)!==USDC_TESTNET_SAC) throw Error('Unre
 export function termsAsset(manifest) {
   if(manifest?.version===2 && !Object.hasOwn(manifest,'asset'))return {symbol:'XLM',token:XLM_TESTNET_SAC};
   if(manifest?.version===3 && manifest.asset==='USDC')return {symbol:'USDC',token:USDC_TESTNET_SAC,wasmHash:USDC_V3_WASM_HASH};
+  if(manifest?.version===4 && manifest.asset==='XLM' && [0,1,2].includes(manifest.policy))return {symbol:'XLM',token:XLM_TESTNET_SAC};
   throw Error('This protected order uses an unsupported Testnet asset or manifest version.');
 }
 const exactInt=(value,name)=>{

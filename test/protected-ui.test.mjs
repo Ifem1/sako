@@ -344,3 +344,31 @@ test('copy cannot reuse an earlier snapshot while a fresh Stellar lookup is outs
  assert.equal(f.e('shareSettlementSummary').disabled,false);
  assert.equal(f.text('settlementHeld'),'5 test XLM');
 });
+
+test('V4 selectable policy is bound into review, terms and immutable hash; USDC remains V3',async t=>{
+ const f=await fixture(t,'/protected');
+ const form=f.e('createProtected');
+ Object.assign(form.elements.title,{value:'Policy test'});
+ form.elements.items.value='Two rooms';form.elements.supplier.value=supplier;form.elements.target.value='10.0000001';
+ form.elements.approvalPolicy.value='1';f.submit('createProtected');
+ assert.match(f.text('reviewTerms'),/At least two-thirds/);assert.match(f.text('reviewTerms'),/6.6666668 test XLM/);
+ const draft=validateDraft(new f.w.FormData(form),{now:100});
+ assert.equal(draft.manifest.version,4);assert.equal(draft.manifest.policy,1);assert.equal(draft.manifest.asset,'XLM');
+ assert.notDeepEqual(await hashManifest(draft.manifest),await hashManifest({...draft.manifest,policy:2}));
+ f.click('editProtected'); f.e('settlementAsset').value='USDC';f.e('settlementAsset').onchange();
+ assert.equal(f.e('approvalPolicyChoice').hidden,true);assert.equal(f.e('approvalPolicy').disabled,true);
+ assert.equal(validateDraft(new f.w.FormData(form),{now:100}).manifest.version,3);
+});
+test('V4 verified policy updates display, summary and wallet weight without misrepresenting majority',async t=>{
+ const m={...manifest,version:4,asset:'XLM',policy:2},v4link={id,manifest:m};
+ const record={...base('Fulfilled'),funded:target,policy:2,approval_weight:30_000_000n};
+ const f=await fixture(t,'/protected'+protectedFragment(v4link),{provider:provider(buyer),lookup:async()=>record,participation:async()=>({paid:30_000_000n,approved:false})});
+ assert.match(f.text('approvalRemaining'),/2 test XLM more approval needed \(all contributed value\)/);
+ assert.match(f.text('approvalWeightHint'),/entire target/);
+ await f.click('protectedConnect');
+ assert.match(f.text('personalVotingWeight'),/60%/);assert.match(f.text('personalVotingWeight'),/cannot meet/);
+ await f.click('shareSettlementSummary');
+ assert.match(f.e('settlementShareText').value,/Unanimity by contributed value/);
+ assert.doesNotMatch(f.e('settlementShareText').value,/over half/);
+ assert.throws(()=>settlementSnapshot({...record,policy:1},m,Date.now()),/policy does not match/);
+});

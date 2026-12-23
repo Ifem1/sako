@@ -114,11 +114,18 @@
     <label class="form-wide">Items and quantities<textarea name="items" maxlength="500" rows="3" required placeholder="3 rooms for two nights&#10;1 airport transfer"></textarea></label>
     <label class="form-wide">Supplier’s public testnet wallet<input name="supplier" pattern="G[A-Z2-7]{55}" required spellcheck="false" placeholder="G…"></label>
     <label id="settlementAssetChoice" hidden>Settlement asset<select name="asset" id="settlementAsset" disabled><option value="XLM">Test XLM</option><option value="USDC">Test USDC · Circle</option></select></label>
+    <label id="approvalPolicyChoice" class="form-wide" hidden>Approval rule · fixed at creation
+      <select id="approvalPolicy" name="approvalPolicy">
+        <option value="">Strict majority · original XLM contract</option>
+        <option value="1">At least two-thirds · V4 XLM</option>
+        <option value="2">Unanimity · V4 XLM</option>
+      </select><span class="hint">V4 is an experimental test-XLM contract. Approval is based on money, not people. Higher thresholds have a greater risk of withheld supplier payment.</span>
+    </label>
     <label><span id="groupTargetUnit">Group target in test XLM</span><input name="target" inputmode="decimal" required placeholder="e.g. 50"></label>
     <label>Suggested share <span class="hint">(optional)</span><input name="share" inputmode="decimal" placeholder="e.g. 12.5"></label>
     <label>Time to fund · minutes<input name="fundingMinutes" type="number" min="2" max="1440" step="1" value="60" required></label>
     <label>Extra time to verify delivery · minutes<input name="fulfillmentMinutes" type="number" min="1" max="1440" step="1" value="60" required></label>
-    <p class="form-wide hint">Both deadlines are fixed at review. If funding falls short, or contributors holding more than half the goal don’t approve before the last deadline, members can claim their own contributions.</p>
+    <p class="form-wide hint">Both deadlines are fixed at review. If funding falls short, or the selected contribution-weighted approval threshold is not met before the last deadline, members can claim their own contributions.</p>
     <button type="submit">Review order</button>
   </form>
   <section id="reviewProtected" hidden class="terms" aria-labelledby="reviewTitle">
@@ -150,7 +157,7 @@
       </dl>
     <div class="metrics">
       <section><p class="kicker">Group funding</p><p class="amount-mark" id="protectedFunding"></p><progress id="protectedMeter" max="100" value="0" aria-label="Group funding" ></progress><p id="protectedRaisedLine" class="hint"></p></section>
-      <section><p class="kicker">Payout approval</p><p class="amount-mark" id="protectedApproval"></p><p id="approvalThreshold" class="hint"></p><p id="approvalRemaining" class="hint" role="status"></p><p class="hint">Approval follows money contributed, not headcount. A single wallet above 50% can authorize payout after the supplier’s declaration.</p></section>
+      <section><p class="kicker">Payout approval</p><p class="amount-mark" id="protectedApproval"></p><p id="approvalThreshold" class="hint"></p><p id="approvalRemaining" class="hint" role="status"></p><p class="hint" id="approvalWeightHint">Approval follows money contributed, not headcount. A single wallet above 50% can authorize payout after the supplier’s declaration.</p></section>
     </div>
     <p class="notice-line" id="protectedPhase"></p>
       <p class="settlement-next"><span class="kicker">Next step</span><span id="settlementNext" aria-live="polite"></span></p>
@@ -167,7 +174,7 @@
       <p id="personalVotingWeight" class="hint" hidden></p>
       <aside id="supplierRisk" class="settlement-risk" hidden aria-labelledby="supplierRiskTitle">
         <h4 id="supplierRiskTitle">Before you commit to this order</h4>
-        <p>Full funding reserves the money but does not guarantee your payment. Declare fulfillment after the group has what it agreed to buy. Buyers must approve with more than half the funding target before the approval deadline.</p>
+        <p id="supplierPolicyRisk">Full funding reserves the money but does not guarantee your payment. Declare fulfillment after the group has what it agreed to buy. Buyers must approve with more than half the funding target before the approval deadline.</p>
         <p>If buyers do not approve on time, each can reclaim their contribution, even if you have already delivered. There is no independent dispute resolution. Only accept terms you are comfortable fulfilling under these conditions.</p>
       </aside>
       <button id="supplierAccept" hidden type="button">Accept these exact terms</button>
@@ -203,7 +210,7 @@
     <h2 id="savedTitle">Saved protected orders</h2><p class="hint" id="savedHint">Links saved on this device. Connect a wallet to see your actions in an order.</p>
     <div id="protectedSaved" class="saved-grid"></div>
   </section>
-  <aside class="terms"><h2>What’s protected</h2><p>Funds stay in the contract after full funding. The supplier declares fulfillment and contributors holding more than half the goal approve the payout. Sako does not verify physical delivery or supplier identity. If either deadline closes without its requirement being met, each contributor can claim their own refund with their original wallet. Refunds are not automatic. Keep your encrypted wallet backup and passphrase safe.</p><p class="hint">This is a public Testnet prototype. Balances and orders may become unavailable due to archival or a network reset. No mainnet, real money, or dispute service.</p></aside>
+  <aside class="terms"><h2>What’s protected</h2><p>Funds stay in the contract after full funding. The supplier declares fulfillment and the immutable contribution-weighted approval threshold determines payout. Sako does not verify physical delivery or supplier identity. If either deadline closes without its requirement being met, each contributor can claim their own refund with their original wallet. Refunds are not automatic. Keep your encrypted wallet backup and passphrase safe.</p><p class="hint">This is a public Testnet prototype. Balances and orders may become unavailable due to archival or a network reset. No mainnet, real money, or dispute service.</p></aside>
 </main>
 <footer>Sako <span class="footer-mark" aria-hidden="true">✦</span> &nbsp; Group orders</footer>
 <script type="module" src="/protected.js"></script></body>

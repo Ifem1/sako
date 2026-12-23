@@ -1,4 +1,5 @@
 import {Address, Asset, Keypair, Networks, TransactionBuilder, scValToNative} from '@stellar/stellar-sdk';
+import {V4_WASM_HASH} from './protected-v4-code.mjs';
 import {protectedWasmHash} from './protected-code.mjs';
 import {USDC_TESTNET_SAC,USDC_V3_WASM_HASH,USDC_PUBLIC_ENABLED,USDC_ASSET,USDC_TRUST_LIMIT_XDR,USDC_TRUST_FEE} from './protected-assets.mjs';
 import {server} from './network.mjs';
@@ -41,12 +42,14 @@ function checkTransaction(tx, owner, expected, wasmHash, enabledUsdc) {
   const kind=call.switch().name;
   if(expected.action==='create'){
     const isUsdc=expected.asset==='USDC';
-    const expectedWasm=isUsdc?USDC_V3_WASM_HASH:wasmHash;
+    const isV4=expected.manifest?.version===4;
+    if(isV4&&(isUsdc||expected.manifest.asset!=='XLM'||![0,1,2].includes(expected.manifest.policy)))throw Error('Invalid reviewed V4 policy.');
+    const expectedWasm=isV4?V4_WASM_HASH:isUsdc?USDC_V3_WASM_HASH:wasmHash;
     const expectedToken=isUsdc?USDC_TESTNET_SAC:token;
     if(kind!=='hostFunctionTypeCreateContractV2'||!HEX.test(expectedWasm??''))throw Error('Not a configured protected deployment.');
     const contract=call.createContractV2(),code=contract.executable(),args=contract.constructorArgs().map(scValToNative);
     if(code.switch().name!=='contractExecutableWasm'||hex(code.wasmHash())!==expectedWasm||
-       args.length!==7||args[0]!==owner||args[1]!==expected.supplier||args[2]!==expectedToken||
+       args.length!==(isV4?8:7)||(isV4&&(args[7]!==expected.manifest.policy||contract.constructorArgs()[7].switch().name!=='scvU32'))||args[0]!==owner||args[1]!==expected.supplier||args[2]!==expectedToken||
        args[3]!==expected.target||args[4]!==BigInt(expected.fundingDeadline)||args[5]!==BigInt(expected.fulfillmentDeadline)||
        !sameBytes(args[6],expected.digest))
       throw Error('The deployment did not match the protected terms you reviewed.');
@@ -131,7 +134,7 @@ export function newScopedTestnetWallet(key,{confirm, funded=fundFromOfficialFrie
           const approved=await confirm({
             action:expected.action,label:expected.action==='contribute'?`Contribute test ${expected.asset??'XLM'}`:WORDS[expected.action],owner:address,
             supplier:expected.supplier,orderId:expected.orderId,
-            amount:expected.amount,fee:BigInt(tx.fee),asset:expected.asset??'XLM',entries:expected.entries,
+            amount:expected.amount,policy:expected.manifest?.version===4?expected.manifest.policy:undefined,fee:BigInt(tx.fee),asset:expected.asset??'XLM',entries:expected.entries,
           });
           if(!approved||!key||Number(tx.timeBounds.maxTime)<=Math.floor(Date.now()/1000))
             return {error:{message:'Testnet signature declined or expired.'}};
