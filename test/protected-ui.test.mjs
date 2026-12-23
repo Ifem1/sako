@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {JSDOM} from 'jsdom';
 import {Keypair, Networks, StrKey} from '@stellar/stellar-sdk';
-import {mountProtected} from '../protected-ui.mjs';
+import {mountProtected,approvalSummary} from '../protected-ui.mjs';
 import {MAX_FRAGMENT,hashManifest,parseProtectedFragment,protectedFragment,validateDraft,token} from '../protected-network.mjs';
 
 const HTML=readFileSync(new URL('../web/protected.html',import.meta.url),'utf8');
@@ -193,4 +193,57 @@ for(const [version,asset] of [[2,'XLM'],[3,'USDC']])test(`reopening a protected 
  assert.match(e('protectedStatus').textContent,/recorded a failed transaction/);
  assert.equal(w.localStorage.getItem(key),null);
  assert.equal(e('protectedPending').hidden,true);
+});
+
+
+test('display uses exact strict majority in seven-decimal units, including odd targets',()=>{
+ const even=approvalSummary(10_000_000n,5_000_000n,5_000_000n);
+ assert.equal(even.threshold,5_000_001n);
+ assert.equal(even.remaining,1n);
+ assert.equal(even.dominant,false);
+ assert.equal(even.percent,'50%');
+ const odd=approvalSummary(11n,5n,5n,1n);
+ assert.equal(odd.threshold,6n);assert.equal(odd.remaining,1n);
+ assert.equal(odd.dominant,true);assert.equal(odd.percent,'≈54.54%');
+ assert.equal(approvalSummary(100n,60n,60n).remaining,0n);
+ assert.equal(approvalSummary(100n,0n,60n).dominant,true);
+ assert.throws(()=>approvalSummary(100n,0n,90n,11n));
+});
+
+test('supplier sees withheld-approval risk before acceptance and buyer sees exact projected voting weight',async t=>{
+ const s=await fixture(t,'/supplier'+hash,{provider:provider(supplier),participation:async()=>({paid:0n,approved:false})});
+ await s.click('protectedConnect');
+ assert.equal(s.e('supplierRisk').hidden,false);
+ assert.match(s.text('supplierRisk'),/even if you have already delivered/);
+ assert.match(s.text('supplierRisk'),/no independent dispute resolution/);
+ assert.equal(s.e('supplierAccept').hidden,false);
+ const b=await fixture(t,'/protected'+hash,{provider:provider(buyer),lookup:async()=>base('Collecting'),participation:async()=>({paid:10_000_000n,approved:false})});
+ await b.click('protectedConnect');
+ assert.match(b.text('approvalThreshold'),/2.5000001 test XLM/);
+ assert.match(b.text('personalVotingWeight'),/20%/);
+ const input=b.e('contributeProtected').elements.amount;
+ input.value='1.5';input.oninput();
+ assert.match(b.text('projectedVotingWeight'),/50%/);
+ assert.match(b.text('projectedVotingWeight'),/would not meet/);
+ input.value='2';input.oninput();
+ assert.match(b.text('projectedVotingWeight'),/60%/);
+ assert.match(b.text('projectedVotingWeight'),/alone could meet/);
+ input.value='3';input.oninput();
+ assert.equal(b.text('projectedVotingWeight'),'');
+ await b.click('protectedDisconnect');
+ assert.equal(b.e('personalVotingWeight').hidden,true);
+ assert.equal(b.text('projectedVotingWeight'),'');
+});
+
+test('refund help distinguishes guest, verified refundable balance, and completed/no remaining contribution',async t=>{
+ let paid=12_000_000n;
+ const f=await fixture(t,'/protected'+hash,{provider:provider(buyer),lookup:async()=>base('Refundable'),participation:async()=>({paid,approved:false})});
+ assert.match(f.text('refundHelp'),/same wallet/);
+ assert.equal(f.e('refundProtected').hidden,true);
+ await f.click('protectedConnect');
+ assert.match(f.text('refundHelp'),/Claim my refund/);
+ assert.match(f.text('protectedRefundAmount'),/1.2 test XLM/);
+ paid=0n;await f.click('refreshProtected');
+ assert.equal(f.e('refundProtected').hidden,true);
+ assert.match(f.text('refundHelp'),/no remaining refundable contribution/);
 });

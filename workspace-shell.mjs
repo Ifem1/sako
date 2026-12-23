@@ -334,7 +334,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
       } catch { source.textContent='Could not verify this refund on Stellar Testnet. Check the link or try again later. No amount is shown.'; }
       finally { invite.run.disabled=false;source.setAttribute('aria-busy','false'); }
     };
-    const contents=[p('A claim must be signed by the wallet that actually contributed. This page does not sign or move funds.','route-meta')];
+    const contents=[p('Refunds are not automatic. Open the original protected invite, unlock or connect the wallet that actually paid, and choose Claim my refund. This read-only page checks eligibility; it does not sign or move funds. Keep your encrypted backup and passphrase. Sako cannot recover a lost signing key.','route-meta')];
     if(rows.length) contents.push(saved);
     contents.push(invite.form,source,a('Find immediate-settlement orders in My Orders ↗','/orders'));
     add(card('Check a protected refund',...contents),discoveryPanel('refunds'));

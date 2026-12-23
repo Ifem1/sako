@@ -21,6 +21,16 @@ const progressCopy=(paid,share,symbol)=>{
   return !target?amount(paid,symbol)+' contributed · no suggested share':
     formatXlm(paid)+' / '+amount(target,symbol)+' · '+(paid>=target?'share covered':formatXlm(target-paid)+' left');
 };
+// Display-only arithmetic. Soroban remains the authority for every action.
+// Amounts are seven-decimal integer stroops; a strict majority is floor(target/2)+1.
+export function approvalSummary(target,approved,paid=0n,additional=0n) {
+  if(typeof target!=='bigint'||target<=0n||[approved,paid,additional].some(n=>typeof n!=='bigint'||n<0n||n>target)||paid+additional>target) throw new Error('Invalid approval amounts.');
+  const threshold=target/2n+1n, weight=paid+additional;
+  const remaining=approved>=threshold?0n:threshold-approved;
+  const basisPoints=weight*10000n/target;
+  const whole=basisPoints/100n, fraction=(basisPoints%100n).toString().padStart(2,'0').replace(/0+$/,'');
+  return {threshold,remaining,weight,percent:(weight*10000n%target?'≈':'')+whole+(fraction?'.'+fraction:'')+'%',dominant:weight>=threshold};
+}
 const hex=bytes=>Array.from(bytes??[], b=>b.toString(16).padStart(2,'0')).join('');
 const localTime=seconds=>new Date(Number(seconds)*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
 const state={
@@ -29,7 +39,7 @@ const state={
   Funded:['Fully funded · funds held','The goal was reached. Funds are still held and the supplier must declare fulfillment.'],
   Fulfilled:['Awaiting group approval','The supplier has declared fulfillment. Contributors should verify it for themselves before approving.'],
   Settled:['Paid to supplier','Contributors holding more than half the goal approved. Stellar released the funds to the named supplier.'],
-  Refundable:['Refunds available','The order missed a required deadline. Each contributor can claim their remaining refundable contribution.'],
+  Refundable:['Refunds available','A required deadline was missed. Refunds are not automatic: each contributor must sign their own claim.'],
 };
 
 function getStore(host,key,fallback) {
@@ -64,8 +74,9 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       ['Suggested share',manifest.share?amount(parseXlm(manifest.share),symbol):'No suggested share'],
       ['Fund by',localTime(order.funding_deadline??order.fundingDeadline)],
       ['Approve by',localTime(order.fulfillment_deadline??order.fulfillmentDeadline)],
-      ['Settlement','Supplier acceptance first. After funding, payout requires approval from contributors holding more than half the goal.'],
-      ['Refund policy','If funding or approval misses its deadline, claim only your own contribution.'],
+      ['Settlement','Supplier acceptance, full funding, supplier declaration, then approval of more than half the goal. Exact minimum: '+amount(approvalSummary(order.target,0n).threshold,symbol)+'. One contributor above half can authorize alone.'],
+      ['Refund policy','If funding or approval misses its deadline, each contributor must claim their own contribution with the original wallet. Refunds are not automatic.'],
+      ['Supplier risk','If approvals are withheld or late, contributors can reclaim their money even after the supplier declares fulfillment. Sako does not verify delivery or arbitrate disputes.'],
     ];
   }
   function saved() {
@@ -184,7 +195,8 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     if(info.action==='restore_storage')fields.push(['Storage scope',info.entries.join(', ')]);
     if(info.action==='usdc_trustline')fields.push(['Official Circle Testnet issuer',USDC_TESTNET_ISSUER],['Receive limit',USDC_TRUST_LIMIT+' test USDC']);
     if(info.amount!==undefined)fields.push([info.action==='create'?'Group target (not charged now)':'Amount',amount(info.amount,info.asset)]);
-    return reviewTemporary(info.label,info.action==='usdc_trustline'?'No USDC is moved. Creating a trustline may increase the minimum test XLM reserve.':info.action==='restore_storage'?'Storage only. This cannot pay the supplier, move contributions or claim a refund.':'Only Stellar Testnet will be used. Check the action and maximum fee before signing.',fields,'Sign testnet transaction');
+    const message=info.action==='accept'?'Accepting fixes your agreement. Even after delivery, payment requires sufficient buyer approval before the final deadline. If that fails, buyers can reclaim contributions; there is no arbitrator.':info.action==='contribute'?'Contributions set financial voting weight, not headcount. A buyer above half the target can authorize payout after fulfillment. Refunds require this wallet and an individual claim.':info.action==='refund'?'This claims only your remaining contribution. Check the amount and maximum network fee.':info.action==='usdc_trustline'?'No USDC is moved. Creating a trustline may increase the minimum test XLM reserve.':info.action==='restore_storage'?'Storage only. This cannot pay the supplier, move contributions or claim a refund.':'Only Stellar Testnet will be used. Check the action and maximum fee before signing.';
+    return reviewTemporary(info.label,message,fields,'Sign testnet transaction');
   }
   function endTemporary() {
     if(!temporary)return;
@@ -346,6 +358,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     });
     el('supplierAccept').onclick=()=>act('accept');
     el('supplierFulfill').onsubmit=e=>{e.preventDefault();return act('declare_fulfillment',new host.FormData(e.currentTarget).get('reference'));};
+    el('contributeProtected').elements.amount.oninput=renderProjectedWeight;
     el('contributeProtected').onsubmit=e=>{e.preventDefault();return act('contribute',parseXlm(new host.FormData(e.currentTarget).get('amount')));};
     el('approvalAck').onchange=()=>{el('approveProtected').disabled=!el('approvalAck').checked||runBusy||!!pending;};
     el('approveProtected').onclick=()=>{if(el('approvalAck').checked)return act('approve');};
@@ -468,6 +481,9 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       el('protectedOrderName').textContent=link.manifest.title;
       el('protectedFunding').textContent=formatXlm(order.funded)+' / '+amount(order.target,symbol);
       el('protectedApproval').textContent=formatXlm(order.approval_weight)+' / '+amount(order.target,symbol);
+      const {threshold,remaining}=approvalSummary(order.target,order.approval_weight);
+      el('approvalThreshold').textContent='Minimum approval: '+amount(threshold,symbol)+'.';
+      el('approvalRemaining').textContent=order.status==='Settled'?'Approval threshold met. Payment completed.':order.status==='Refundable'?'Approval is closed. Refunds are now the applicable path.':amount(remaining,symbol)+' more approval needed (strictly over 50%).';
       el('protectedMeter').value=percentage(order.funded,order.target);
       el('protectedRaisedLine').textContent=order.status==='Collecting'?
         amount(order.target-order.funded,symbol)+' to go · '+timeLeft(order.funding_deadline):
@@ -530,6 +546,20 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       el('usdcTrustReceipt').hidden=true;
     }
   }
+  function renderProjectedWeight() {
+    const out=el('projectedVotingWeight');
+    const input=el('contributeProtected').elements.amount;
+    out.textContent='';
+    if(!order||!personal||!wallet||el('contributeProtected').hidden||!input.value.trim())return;
+    const symbol=current?.manifest?.asset??'XLM';
+    try {
+      const additional=parseXlm(input.value);
+      if(additional<=0n||additional>order.target-order.funded)return;
+      const summary=approvalSummary(order.target,order.approval_weight,personal.paid,additional);
+      out.textContent='After this contribution, your wallet would account for '+summary.percent+' of the target ('+amount(summary.weight,symbol)+'). '+(summary.dominant?'You alone could meet the approval threshold after full funding and the supplier’s declaration.':'You alone would not meet the approval threshold.');
+      out.classList.toggle('weight-warning',summary.dominant);
+    } catch {/* Invalid amount is handled by the existing form and signing guards. */}
+  }
   function renderActions() {
     renderUsdcWallet();
     const w=wallet?.publicKey();
@@ -546,7 +576,20 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('protectedPersonal').textContent=!w?'Connect a testnet wallet to check your role and contribution.':
       supplier?'Your wallet is the named supplier.': !personal?'Your contribution couldn’t be verified. Refresh before acting.':
       progressCopy(personal.paid,current?.manifest?.share,current?.manifest?.asset??'XLM')+(personal.approved?' · approval is recorded.':'');
-    if(!refund.hidden)el('protectedRefundAmount').textContent='You can claim '+amount(personal.paid,current?.manifest?.asset)+'.';
+    const symbol=current?.manifest?.asset??'XLM';
+    const weight=el('personalVotingWeight');
+    weight.hidden=!order||!w||supplier||!personal||order.status==='Settled'||order.status==='Refundable';
+    weight.textContent='';
+    if(!weight.hidden) {
+      const summary=approvalSummary(order.target,order.approval_weight,personal.paid);
+      weight.textContent='Your wallet’s approval weight: '+summary.percent+' of the target ('+amount(summary.weight,symbol)+'). '+(summary.dominant?'Your wallet alone can meet the threshold after full funding and the supplier’s declaration.':'Your wallet alone cannot meet the threshold.');
+      weight.classList.toggle('weight-warning',summary.dominant);
+    }
+    el('supplierRisk').hidden=!order||!supplier||!['AwaitingAcceptance','Collecting','Funded','Fulfilled'].includes(order.status);
+    el('refundHelp').hidden=!order||supplier||order.status!=='Refundable';
+    el('refundHelp').textContent=!w?'Refunds must be claimed using the same wallet that contributed. Connect or unlock it to check your share.':pending?'A transaction is unresolved. Check its status before trying again.':!personal?'Your refundable amount could not be verified. Refresh Stellar data, or check storage recovery if unavailable.':personal.paid===0n?'There is no remaining refundable contribution for this wallet. It may have already been claimed.':'Use Claim my refund below. Refunds return to this wallet, not the organizer. Test XLM is needed for network fees.';
+    if(!refund.hidden)el('protectedRefundAmount').textContent='You can claim '+amount(personal.paid,symbol)+'.';
+    renderProjectedWeight();
     el('signCreateProtected').disabled=!!pending||runBusy;
   }
   async function busy(fn) {

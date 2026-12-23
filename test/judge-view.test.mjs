@@ -41,3 +41,15 @@ test('judge USDC proof links match both V3 orders and show hold, payout and refu
  assert.match(receipts[0].textContent,/no payout yet/i);
  dom.window.close();
 });
+
+test('proof-first links map exactly to the submitted hosted USDC demo without replacing historical cases',()=>{
+ const dom=new JSDOM(read('web/judge.html'),{url:'https://example.test/judge'});
+ const doc=dom.window.document, section=doc.querySelector('.judge-proof-first');
+ const proof=JSON.parse(read('evidence/hosted-usdc-browser-2026-12-22.json'));
+ const actual=[...section.querySelectorAll('a')].filter(a=>a.origin==='https://stellar.expert').map(a=>a.pathname.split('/').at(-1));
+ assert.deepEqual(actual,['payout-majority-contribution','payout-minority-approval','payout-majority-approval','refund-first-claim','refund-second-claim'].map(label=>proof.calls.find(c=>c.label===label).hash));
+ assert.deepEqual([...section.querySelectorAll('a')].filter(a=>a.pathname==='/protected').map(a=>parseProtectedFragment(a.hash).id),['Hosted-USDC-payout','Hosted-USDC-refund'].map(k=>proof.orders[k].id));
+ assert.ok(section.querySelector('a[href="https://youtu.be/zIXW3R2PKdU"]'));
+ assert.ok(section.compareDocumentPosition(doc.querySelector('.judge-grid'))&dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+ dom.window.close();
+});

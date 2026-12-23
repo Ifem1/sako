@@ -37,3 +37,9 @@
 .wallet-vault #vaultControls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
 .wallet-vault #vaultActive {grid-column:1/-1}
 @media(max-width:670px){.wallet-vault #vaultControls{grid-template-columns:minmax(0,1fr)}}
+
+.settlement-risk{border-left:3px solid #9b554b;background:#f5e3df;color:#5e2938;padding:.9rem 1rem;border-radius:.4rem;margin:1rem 0}
+.settlement-risk h4{margin:0 0 .55rem;font:650 1rem/1.4 system-ui}
+.settlement-risk p{margin:.5rem 0;line-height:1.5}
+.weight-warning{border-left:3px solid #9b554b;padding:.55rem .8rem;background:#f5e3df;color:#5e2938}
+#projectedVotingWeight:empty{display:none}

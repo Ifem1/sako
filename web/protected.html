@@ -134,7 +134,7 @@
     <label id="protectedCopyFallback" hidden>Copy the order link<input id="protectedShareText" readonly></label>
     <div class="metrics">
       <section><p class="kicker">Group funding</p><p class="amount-mark" id="protectedFunding"></p><progress id="protectedMeter" max="100" value="0" aria-label="Group funding" ></progress><p id="protectedRaisedLine" class="hint"></p></section>
-      <section><p class="kicker">Payout approval</p><p class="amount-mark" id="protectedApproval"></p><p class="hint">More than half the funding target must approve. Votes are weighted by contributions, not by number of wallets.</p></section>
+      <section><p class="kicker">Payout approval</p><p class="amount-mark" id="protectedApproval"></p><p id="approvalThreshold" class="hint"></p><p id="approvalRemaining" class="hint" role="status"></p><p class="hint">Approval follows money contributed, not headcount. A single wallet above 50% can authorize payout after the supplier’s declaration.</p></section>
     </div>
     <p class="notice-line" id="protectedPhase"></p>
     <details open class="terms"><summary>Agreed order terms</summary><dl id="viewTerms" class="protected-terms"></dl><p id="protectedProof"></p><p id="protectedFreshness" class="hint"></p></details>
@@ -146,6 +146,12 @@
     </form>
     <section class="terms" aria-label="Your protected order actions">
       <h3>Your actions</h3><p id="protectedPersonal"></p>
+      <p id="personalVotingWeight" class="hint" hidden></p>
+      <aside id="supplierRisk" class="settlement-risk" hidden aria-labelledby="supplierRiskTitle">
+        <h4 id="supplierRiskTitle">Before you commit to this order</h4>
+        <p>Full funding reserves the money but does not guarantee your payment. Declare fulfillment after the group has what it agreed to buy. Buyers must approve with more than half the funding target before the approval deadline.</p>
+        <p>If buyers do not approve on time, each can reclaim their contribution, even if you have already delivered. There is no independent dispute resolution. Only accept terms you are comfortable fulfilling under these conditions.</p>
+      </aside>
       <button id="supplierAccept" hidden type="button">Accept these exact terms</button>
       <form id="supplierFulfill" hidden>
         <label>Fulfillment reference (kept off-chain)<input name="reference" maxlength="500" required autocomplete="off" placeholder="e.g. booking code shared with the group"></label>
@@ -153,13 +159,15 @@
         <button type="submit">Declare fulfillment</button>
       </form>
       <form id="contributeProtected" hidden>
-        <label><span id="contributionUnit">Contribution in test XLM</span><input name="amount" inputmode="decimal" required placeholder="e.g. 10.5"></label><button type="submit">Contribute</button>
+        <label><span id="contributionUnit">Contribution in test XLM</span><input name="amount" inputmode="decimal" required placeholder="e.g. 10.5" aria-describedby="contributionWeightHint projectedVotingWeight"></label>
+        <p id="contributionWeightHint" class="hint">Your contribution determines your approval weight. A buyer who funds more than half the target can authorize payout alone after the supplier declares fulfillment.</p>
+        <p id="projectedVotingWeight" class="hint" aria-live="polite"></p><button type="submit">Contribute</button>
       </form>
       <div id="approvalProtected" hidden>
         <label class="approval-label"><input id="approvalAck" type="checkbox"> I checked fulfillment. I understand this approval can release funds to the named supplier.</label>
         <button id="approveProtected" type="button" disabled>Approve and authorize payout</button>
       </div>
-      <div id="refundProtected" hidden><p id="protectedRefundAmount"></p><button id="claimProtected" type="button">Claim my refund</button></div>
+      <p id="refundHelp" class="hint" role="status" hidden></p><div id="refundProtected" hidden><p id="protectedRefundAmount"></p><button id="claimProtected" type="button">Claim my refund</button></div>
     </section>
   </section>
   <section class="terms" id="supplierDiscovery" hidden aria-labelledby="supplierDiscoveryTitle">
@@ -177,7 +185,7 @@
     <h2 id="savedTitle">Saved protected orders</h2><p class="hint" id="savedHint">Links saved on this device. Connect a wallet to see your actions in an order.</p>
     <div id="protectedSaved" class="saved-grid"></div>
   </section>
-  <aside class="terms"><h2>What’s protected</h2><p>Funds stay in the contract after full funding. The supplier declares fulfillment and contributors holding more than half the goal approve the payout. Sako does not verify physical delivery or supplier identity. If either deadline closes without its requirement being met, individual refunds are available.</p><p class="hint">This is a public Testnet prototype. Balances and orders may become unavailable due to archival or a network reset. No mainnet, real money, or dispute service.</p></aside>
+  <aside class="terms"><h2>What’s protected</h2><p>Funds stay in the contract after full funding. The supplier declares fulfillment and contributors holding more than half the goal approve the payout. Sako does not verify physical delivery or supplier identity. If either deadline closes without its requirement being met, each contributor can claim their own refund with their original wallet. Refunds are not automatic. Keep your encrypted wallet backup and passphrase safe.</p><p class="hint">This is a public Testnet prototype. Balances and orders may become unavailable due to archival or a network reset. No mainnet, real money, or dispute service.</p></aside>
 </main>
 <footer>Sako <span class="footer-mark" aria-hidden="true">✦</span> &nbsp; Group orders</footer>
 <script type="module" src="/protected.js"></script></body>

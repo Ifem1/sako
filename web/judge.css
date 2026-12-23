@@ -11,3 +11,13 @@
 .judge-proof{font-size:.88rem}
 .judge-technical{margin-top:1.5rem;max-width:65rem}
 @media(max-width:800px){.judge-grid{grid-template-columns:minmax(0,1fr)}.judge-card-actions{min-height:0}}
+
+.judge-proof-first{padding:clamp(1rem,3vw,2rem);margin-block:1rem 2rem;border-top:4px solid #884764}
+.judge-proof-first>h2{margin:.35rem 0 .7rem}
+.proof-first-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-block:1rem}
+.proof-first-grid article{border:1px solid #dcbac8;background:#fff7f7;padding:1rem;border-radius:.7rem;min-width:0}
+.proof-first-grid h3{font-size:clamp(1.2rem,2vw,1.55rem);margin:.5rem 0}
+.proof-first-grid p{font-size:.94rem;line-height:1.55}
+.proof-first-grid a{display:block;margin:.6rem 0;font-weight:650;font-size:.88rem;overflow-wrap:anywhere}
+.judge-other-heading{margin:1.6rem 0 1rem}
+@media(max-width:800px){.proof-first-grid{grid-template-columns:minmax(0,1fr)}}

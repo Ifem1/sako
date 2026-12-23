@@ -9,6 +9,21 @@
   <p class="kicker">Stellar Hacks · Full Orbit</p>
   <h1>Fully funded doesn’t mean paid.</h1>
   <p class="judge-intro">On a protected order, Soroban holds the group’s contributions until the supplier declares fulfillment and buyers who paid more than half the target approve.</p>
+  <section class="trial judge-proof-first" aria-labelledby="demo-proof-heading">
+    <p class="kicker">Start here · submitted demo · official Circle USDC</p>
+    <h2 id="demo-proof-heading">Three receipts. One clear rule.</h2>
+    <p>Follow the exact hosted Testnet cases shown in the <a href="https://youtu.be/zIXW3R2PKdU">submitted 1:39 demo</a>. These are real historical transactions, not the simulation or the separate examples below.</p>
+    <div class="proof-first-grid">
+      <article><p class="kicker">0:09.68–0:16.28 · held</p><h3>1 test USDC</h3><p>Fully funded; nothing paid yet. A separate 40% approval also left funds held.</p>
+        <a href="https://stellar.expert/explorer/testnet/tx/5494c10b3386863fc708384e7ec86fe96eb568d672e7a1d62ba406451b26dbc7">Full funding receipt ↗</a><a href="https://stellar.expert/explorer/testnet/tx/d6d3082873c135a4513c6351f5da76331c7bb1d0ac61bf87a7f2017a2bb31c9d">40% approval receipt ↗</a></article>
+      <article><p class="kicker">0:16.28–0:22.68 · paid</p><h3>1 test USDC</h3><p>After a supplier declaration and sufficient approval, the named supplier received the full amount.</p>
+        <a href="https://stellar.expert/explorer/testnet/tx/8117d331e8fc0e3f195e46912cafb53dedf4323529f20a1885a0a3e81218fefc">Payout receipt ↗</a><a href="/protected#order=%7B%22id%22%3A%22CCKAIRXEXNZUDAULELMKXM567TS5AXGHSTBTWEHLIBO7VXVCUSEFVLCA%22%2C%22manifest%22%3A%7B%22version%22%3A3%2C%22title%22%3A%22Hosted-USDC-payout%22%2C%22items%22%3A%5B%22Sample%20group%20purchase%20%E2%80%94%20Testnet%20verification%20only%22%5D%2C%22share%22%3A%220.5%22%2C%22asset%22%3A%22USDC%22%7D%7D">Inspect final order state →</a></article>
+      <article><p class="kicker">0:22.68–0:29.48 · refunded</p><h3>0.2 + 0.3 test USDC</h3><p>Another order missed its cutoff. Each contributor claimed their own share; the escrow ended at zero.</p>
+        <a href="https://stellar.expert/explorer/testnet/tx/ba17b5c215c95fabf9f98424902e7779a4e8c0463c5863817cd7894dd3df462f">0.2 refund receipt ↗</a><a href="https://stellar.expert/explorer/testnet/tx/17af0f4af7ca4aa9008cfb1e16230483ea98f395ccef2c1f51fc7f87141cb158">0.3 refund receipt ↗</a><a href="/protected#order=%7B%22id%22%3A%22CCOFYUTBHEUB2UBKIJQV3US7HCFSD2XH2TUQDOGDCGHHGC2BYZOTNVSB%22%2C%22manifest%22%3A%7B%22version%22%3A3%2C%22title%22%3A%22Hosted-USDC-refund%22%2C%22items%22%3A%5B%22Sample%20group%20purchase%20%E2%80%94%20Testnet%20verification%20only%22%5D%2C%22share%22%3A%220.5%22%2C%22asset%22%3A%22USDC%22%7D%7D">Inspect refunded order →</a></article>
+    </div>
+    <p class="judge-proof"><a href="https://github.com/Ifem1/sako/blob/main/evidence/hosted-usdc-browser-2026-12-22.json">Exact recorded ledger data and transaction references</a> · <a href="https://github.com/Ifem1/sako/blob/main/evidence/HOSTED_USDC.md">Independent verification instructions</a></p>
+  </section>
+  <h2 class="judge-other-heading">Try it yourself or inspect more outcomes.</h2>
   <div class="judge-grid">
     <section class="trial judge-card">
       <p class="kicker">01 · Interactive simulation</p><h2>Try a trip installment</h2>
