@@ -82,3 +82,5 @@ node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json -
 ## Separate V4 approval-policy experiment (preview)
 
 [Exact V4 signed evidence and reproduction](contract-v4/README.md) and [raw public receipt manifest](evidence/v4-policy-testnet.json). Four isolated orders: three 10-XLM payouts at exact thresholds and one 5-XLM unanimity timeout with individual 4/1 XLM refunds. 30 signed receipts independently checked; zero terminal escrow. These are **not** the original submitted video cases and do not modify the nine-order reconciliation or prior judge records.
+
+[Separate hosted V4 creation-to-payout](evidence/HOSTED_V4.md): five genuine browser-signed Testnet receipts, independently reconciled. The 30-receipt SDK experiment remains separate.
