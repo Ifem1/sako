@@ -4,7 +4,7 @@
 
 A group trip fell through after some friends had already sent money. Getting their contributions back meant chasing the organizer. Sako puts the rules for a shared purchase in a Soroban smart contract instead of leaving everyone’s money with one person.
 
-[Open Sako](https://sako-group-orders.vercel.app/) · [Try the judge walkthrough without a wallet](https://sako-group-orders.vercel.app/judge) · [Independently verify the Testnet receipts](EVIDENCE.md)
+[Open Sako](https://sako-group-orders.vercel.app/) · [Try the judge walkthrough without a wallet](https://sako-group-orders.vercel.app/judge) · [Independently verify the Testnet receipts](EVIDENCE.md) · [Submitted demo and exact receipt map](DEMO_EVIDENCE.md)
 
 ## How a protected order works
 
@@ -68,8 +68,8 @@ See [Evidence](EVIDENCE.md) for contract addresses and verification; see the [CI
 
 ## Limits
 
-**Stellar Testnet only. Never send real funds.** Contributors must verify who controls the supplier address and whether the supplier delivered. Approval is by amount paid, not by person: one address that contributed more than half can meet the threshold alone. There is no automatic refund, early withdrawal, identity check or arbitration.
+**Stellar Testnet only. Never send real funds.** Contributors must verify who controls the supplier address and whether the supplier delivered. Approval is by amount paid, not by person: one address that contributed more than half can meet the threshold alone. Buyers may withhold approval after a supplier incurs costs, so suppliers should understand and explicitly accept that risk. There is no automatic refund, early withdrawal, identity check or arbitration. For positioning and limitations, see [competitive analysis](COMPETITIVE_ANALYSIS.md).
 
 Testnet code and records can archive or reset. See [storage recovery and verification limits](STORAGE_RECOVERY.md), [security boundaries](SECURITY.md) and the [acceptance matrix](ACCEPTANCE.md). Consult the [wallet guide](TESTNET_WALLET.md) for platform-specific verification and recovery limits.
 
-[Architecture](ARCHITECTURE.md) · [Submission materials](SUBMISSION.md) · [Demo storyboard](DEMO_STORYBOARD.md) · [MIT License](LICENSE)
+[Architecture](ARCHITECTURE.md) · [Development provenance](DEVELOPMENT_TIMELINE.md) · [Submission materials](SUBMISSION.md) · [Demo storyboard](DEMO_STORYBOARD.md) · [MIT License](LICENSE)

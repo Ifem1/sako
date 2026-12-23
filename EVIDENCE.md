@@ -1,5 +1,7 @@
 # Verified Stellar Testnet evidence
 
+Start with the [canonical submitted demo evidence](DEMO_EVIDENCE.md) for exact video timestamps and receipt hashes. The earlier public judge examples below are preserved as separate genuine orders.
+
 The following historical V2 cases cover two protected XLM orders created with fresh faucet-funded Testnet wallets and signed using the Stellar SDK, not a native wallet popup. The hosted app also read the final paid and refunded states without a wallet. The V2 contract build matched the deployed WASM. The independent XLM verifier passed all 17 checks at the time of the run.
 
 | Observed outcome | Evidence |
@@ -71,3 +73,8 @@ node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json -
 ## Complete fresh hosted USDC execution (Dec 22)
 
 [Full hosted lifecycle report](evidence/HOSTED_USDC.md) and [public registry](evidence/hosted-usdc-browser-2026-12-22.json) record 16 actual app-signed actions, two independently confirmed bounded canonical-USDC acquisitions, three participant trustlines, pinned V3 code, exact held/minority/settled and timeout/refunded states. The supplier received exactly 1 test USDC, while the timeout order paid individual claims of 0.2 and 0.3 test USDC. Both escrow balances are zero. The old historical USDC evidence remains unchanged. Run `node scripts/verify-hosted-usdc.mjs evidence/hosted-usdc-browser-2026-12-22.json` to verify public receipts independently.
+
+
+## December 22 read-only reconciliation and separate isolated contention experiment
+
+[The nine-order reconciliation](evidence/RECONCILIATION-2026-12-22.md) independently checked 64 recorded order-action receipts and 36 terminal storage checks against public Testnet data. [The separate concurrent-contribution experiment](evidence/CONTRIBUTION_RACE.md) used one fresh V2 order and two overlapping final installments; both outcomes and fees were reconciled. Neither changed the original judge orders. These are engineering checks on selected cases, not a market pilot or a universal reliability estimate.

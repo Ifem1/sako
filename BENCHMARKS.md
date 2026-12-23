@@ -14,3 +14,8 @@ A conventional organizer-controlled collection is a conceptual comparison, not a
 ### Repeated SDK cases
 
 See [the three new lifecycle journals](evidence/SDK_LIFECYCLE.md) for measured repeats: one protected payout and two different deadline failures, with 8, 7 and 8 confirmed contract actions respectively. The timing windows include intentionally waiting for a cutoff where applicable. Do not average them into a network-speed claim or use the Testnet fees as a mainnet forecast.
+
+
+### Expanded reconciliation (December 22)
+
+The [nine-order reconciliation](evidence/RECONCILIATION-2026-12-22.md) covers selected completed V2/V3 XLM and USDC runs: 64 successful order actions, 1.7701645 test XLM charged in action fees, 4 payouts and 5 timeout-refund orders with zero terminal escrow. Setup fees are separate. No broad throughput, reliability, production fee or adoption claim follows from this sample. The [isolated concurrent contribution](evidence/CONTRIBUTION_RACE.md) adds one overlapping same-ledger pair (one accepted, one rejected, no excess principal taken) and is not counted as one of those nine terminal cases.

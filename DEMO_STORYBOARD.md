@@ -1,19 +1,33 @@
-# Sako: final 108-second motion-graphics demonstration
+# Sako: submitted proof-first demonstration
 
-The private final recording combines original frame-driven ray-traced three-dimensional escrow illustrations with the original trip story and narrator, a fresh hosted wallet-onboarding recording, verified XLM historical proof and real captured states from the complete fresh hosted USDC lifecycle. It was rendered at 1920×1080, 30 fps, H.264 / AAC, yuv420p, with a fast-start MP4. Full decoding and visual checks passed. The video is not publicly posted; upload the reviewed file and use the resulting public or unlisted link only when authorized.
+[Watch the submitted video (1:39.523)](https://youtu.be/zIXW3R2PKdU) · [Verify the exact receipts shown](DEMO_EVIDENCE.md) · [DoraHacks entry #56032](https://dorahacks.io/build/56032)
 
-**File:** `sako-demo.mp4`, duration 108.000 s, SHA-256 `f946a5bedcbf0ad1ae9d82b28d57e18bda5d60a3346e03218e294c66c2940457`. Separate subtitle, thumbnail, motion source, licensing, timeline, evidence manifest and rendering instructions are retained in the private production package. The genuine captures are from public runtime `5acb2856eb158f2b81d50d30696db9e23a0a5de9`; a subsequent narrow release correction fixes the contribution review heading for USDC, not financial behavior. The confirmed contribution state, not the incorrectly labeled old heading, appears in the final video. All 3,240 frames decoded successfully.
+The submitted December 22, 2026 edit replaces the earlier, private 108-second master. It preserves the trip story and original narrator, moves the real hosted USDC hold, payout and refund proof into the first 30 seconds, and adds a short explanatory overlay before the proof. The timeline below is approximate to the displayed frame; the overlay did not add a scene or extend the running time. The export is 1920 × 1080, 30 fps, H.264/AAC and was decoded successfully before upload. The public YouTube link was checked signed out at submission.
 
-| Time | On screen and evidence |
-|---|---|
-| 0:00–0:31 | The original January–December group-trip story, three months waiting for a refund, and Sako introduction. |
-| 0:31–0:36 | Original 3D illustration of an organizer-controlled group collection. |
-| 0:36–0:43 | Fresh hosted browser recording of protected-wallet onboarding, plus a real USDC trustline review and [confirmed Testnet receipt](https://stellar.expert/explorer/testnet/tx/2ee185704122c2af4d03d963404d51e6d85ac6fc2c8c72158801da435c474a4f). |
-| 0:43–0:50 | Actual captured hosted order [creation](https://stellar.expert/explorer/testnet/tx/ac631fe0b604b5dd4066c049ae8c67cf1bf5e7a2c800eb570c55d95eb859ad32), [supplier acceptance](https://stellar.expert/explorer/testnet/tx/92257180f1afbe2446130b5fb0bb85b0620d1eb926db919144fd43a6fb7d1990), and 0.4 + 0.6 USDC [full funding held](https://stellar.expert/explorer/testnet/tx/5494c10b3386863fc708384e7ec86fe96eb568d672e7a1d62ba406451b26dbc7). These are genuine captured states, not continuous signing footage. |
-| 0:50–1:05 | Original 3D escrow chamber, supplier-accepted terms, contributions held at 10/10 XLM; historical [final contribution](https://stellar.expert/explorer/testnet/tx/d1de97598092bdad257e20f2402f14c031890ecf84e47d22640d73204146039c). |
-| 1:05–1:19 | Original 3D weighted approval from below the threshold to a qualifying majority; historical [10 test XLM payout](https://stellar.expert/explorer/testnet/tx/0417997960290310985301caec6560d0675d3fc56d3c0a99abe23280ce0da500). |
-| 1:19–1:26 | Fresh actual captured [40% approval holding the funds](https://stellar.expert/explorer/testnet/tx/d6d3082873c135a4513c6351f5da76331c7bb1d0ac61bf87a7f2017a2bb31c9d) and [1 official Circle Testnet USDC payout](https://stellar.expert/explorer/testnet/tx/8117d331e8fc0e3f195e46912cafb53dedf4323529f20a1885a0a3e81218fefc). |
-| 1:26–1:41 | Original 3D individual claim paths and fresh [0.2](https://stellar.expert/explorer/testnet/tx/ba17b5c215c95fabf9f98424902e7779a4e8c0463c5863817cd7894dd3df462f) and [0.3](https://stellar.expert/explorer/testnet/tx/17af0f4af7ca4aa9008cfb1e16230483ea98f395ccef2c1f51fc7f87141cb158) test USDC refunds. |
-| 1:41–1:48 | Sako closing and public URL. |
+## Timeline
 
-All historical proof and fresh hosted proof can be independently reproduced using [EVIDENCE.md](EVIDENCE.md) and [the 26-check hosted USDC registry](evidence/HOSTED_USDC.md) and the [judge walkthrough](https://sako-group-orders.vercel.app/judge). The video does not present a simulated screen or original 3D geometry as a network execution. It shows genuine captured states from the completed fresh browser USDC lifecycle, not a continuous recording of all signatures. It does not claim native extension signing, physical proof of delivery, or automatic refunds. Contribution-weighted approval is not one-person-one-vote; eligible refunds are individual claims.
+| New time | Scene | Source (exact source master or actual hosted capture) |
+|---|---|---|
+| 00:00–00:09.68 | Trip plan, funding shortfall, cancelled trip, three-month wait | Prior approved master 0.5–6.3, 13.8–15.3, 16.5–20.8s at 1.2× speed, with original voice and pitch preserved |
+| 00:09.68–00:16.28 | **1 / 1 official test USDC held; 40% insufficient** | `state-payout-majority-contribution.png` is the actual app capture before the supplier declaration; journal state `minority-approval-held` is a separate observed read after the declaration and 40% approval |
+| 00:16.28–00:22.68 | **1 official test USDC paid to supplier** | `state-payout-majority-approval.png`, actual captured settled order UI; confirmed transaction and recorded zero order escrow |
+| 00:22.68–00:29.48 | **0.2 + 0.3 official test USDC claimed back** | `state-refund-second-claim.png`, actual captured refund terminal state from a separate fully funded order; two independently authorized claims |
+| 00:29.48–00:36.48 | Original Sako reveal / one shared order | Previous master 24–31s |
+| 00:36.48–00:41.48 | Scope: shared purchase, not savings; current Testnet form windows up to 24h each | New explanatory copy based on existing UI limits, not new features |
+| 00:41.48–00:45.48 | Wallet onboarding | Prior master 36–40s actual hosted recording |
+| 00:45.48–00:48.48 | Official Testnet trustline review | Prior master 40–43s actual app capture and separate signed confirmed receipt |
+| 00:48.48–00:50.68 | Create protected order | Prior master 43–45.2s real hosted pre-sign review and subsequent receipt |
+| 00:50.68–00:52.88 | Supplier acceptance | Prior master 45.2–47.4s actual review and associated receipt |
+| 00:52.88–00:55.48 | Contribution installments | Prior master 47.4–50s actual confirmed full-funding capture |
+| 00:55.48–01:04.48 | Transparent escrow and 10 test XLM held | Prior master 50–59s original 3D illustrations |
+| 01:04.48–01:10.48 | Real historical XLM held | Prior master 59–65s actual captured Sako judge proof and confirmed receipt |
+| 01:10.48–01:17.48 | Weighted approval and payment | Prior master 65–72s original 3D illustrations |
+| 01:17.48–01:24.48 | Real historical 10 test XLM paid | Prior master 72–79s actual captured judge proof and confirmed receipt |
+| 01:24.48–01:32.48 | Individual refund routes | Prior master 86–94s original 3D illustrations |
+| 01:32.48–01:39.5 | Close with original narrator and judge URL | Prior master 101–108s, added plain-text judge link |
+
+
+
+The opening uses genuine hosted app captures from separate protected USDC orders, not a continuous signature recording. All 3D scenes are visual explanations, not network executions. The [canonical receipt map](DEMO_EVIDENCE.md) identifies the exact contracts and transactions used in the video, distinguishes the separate earlier examples on the judge page, and gives a read-only verifier command.
+
+The trip story is inspiration, not a claim that Sako supports year-long savings. This is a bounded shared purchase on Stellar Testnet. Supplier declaration is not independent proof of delivery. Approval is weighted by contribution, not headcount, and refunds must be individually claimed. Native extension signing and live archival restoration remain unverified.
