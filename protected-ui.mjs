@@ -587,7 +587,8 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     }
     el('supplierRisk').hidden=!order||!supplier||!['AwaitingAcceptance','Collecting','Funded','Fulfilled'].includes(order.status);
     el('refundHelp').hidden=!order||supplier||order.status!=='Refundable';
-    el('refundHelp').textContent=!w?'Refunds must be claimed using the same wallet that contributed. Connect or unlock it to check your share.':pending?'A transaction is unresolved. Check its status before trying again.':!personal?'Your refundable amount could not be verified. Refresh Stellar data, or check storage recovery if unavailable.':personal.paid===0n?'There is no remaining refundable contribution for this wallet. It may have already been claimed.':'Use Claim my refund below. Refunds return to this wallet, not the organizer. Test XLM is needed for network fees.';
+    const fullyRefunded=order?.status==='Refundable'&&order.funded>0n&&order.refunded===order.funded;
+    el('refundHelp').textContent=fullyRefunded?'All recorded contributions have been returned. No further refund claims remain.':!w?'Refunds must be claimed using the same wallet that contributed. Connect or unlock it to check your share.':pending?'A transaction is unresolved. Check its status before trying again.':!personal?'Your refundable amount could not be verified. Refresh Stellar data, or check storage recovery if unavailable.':personal.paid===0n?'There is no remaining refundable contribution for this wallet. It may have already been claimed.':'Use Claim my refund below. Refunds return to this wallet, not the organizer. Test XLM is needed for network fees.';
     if(!refund.hidden)el('protectedRefundAmount').textContent='You can claim '+amount(personal.paid,symbol)+'.';
     renderProjectedWeight();
     el('signCreateProtected').disabled=!!pending||runBusy;

@@ -246,4 +246,7 @@ test('refund help distinguishes guest, verified refundable balance, and complete
  paid=0n;await f.click('refreshProtected');
  assert.equal(f.e('refundProtected').hidden,true);
  assert.match(f.text('refundHelp'),/no remaining refundable contribution/);
+ const complete=await fixture(t,'/protected'+hash,{lookup:async()=>({...base('Refundable'),refunded:25_000_000n})});
+ assert.equal(complete.e('refundProtected').hidden,true);
+ assert.match(complete.text('refundHelp'),/No further refund claims remain/);
 });
