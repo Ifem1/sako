@@ -1,3 +1,5 @@
+import * as v4 from './sdk/v4.mjs';
+import {V4_WASM_HASH} from './protected-v4-code.mjs';
 import {matchingReceipt} from './pending-journal.mjs';
 import {simulationNeedsStorageRestore,transactionNeedsStorageRestore} from './protected-restore.mjs';
 import {Account, Address, Asset, Contract, Operation, StrKey, TransactionBuilder, nativeToScVal, scValToNative, xdr} from '@stellar/stellar-sdk';
@@ -17,6 +19,7 @@ const validAmount = value => typeof value === 'string' && /^\d{1,7}(?:\.\d{1,7})
 const digest = async bytes => new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(bytes)));
 
 export function validateManifest(m) {
+  if(m?.version===4)return v4.validateManifest(m);
   if (!m || typeof m !== 'object' || ![2,3].includes(m.version) || typeof m.title!=='string' ||
       !m.title.trim() || m.title.length>80 || !Array.isArray(m.items) || m.items.length<1 ||
       m.items.some(item=>typeof item!=='string' || !item.trim()) ||
@@ -26,6 +29,7 @@ export function validateManifest(m) {
   return {version:m.version,title:m.title,items:m.items.slice(),share:m.share,...(m.version===3?{asset:symbol}:{})};
 }
 export const hashManifest = m => {
+  if(m?.version===4)return v4.hashManifest(m);
   const {version,title,items,share,asset}=validateManifest(m);
   return digest(JSON.stringify(version===2?[version,title,items,share]:[version,title,items,share,asset]));
 };
@@ -49,7 +53,10 @@ export function validateDraft(form, {now=Math.floor(Date.now()/1000), previewId,
   const shareText=String(form.get('share')??'').trim();
   const selected=form.get('asset')??'XLM';
   if (selected!=='XLM'&&(selected!=='USDC'||!enabledUsdc))throw Error('That protected settlement asset is not enabled.');
-  const manifest=validateManifest({version:selected==='USDC'?3:2,title,items,share:shareText||null,...(selected==='USDC'?{asset:selected}:{})});
+  const selectedPolicy=form.get('approvalPolicy')??'';
+  if(selectedPolicy!==''&&(selected!=='XLM'||!['0','1','2'].includes(selectedPolicy)))throw Error('Selectable V4 policies are supported only with native test XLM.');
+  const manifest=validateManifest(selectedPolicy!==''?{version:4,title,items,share:shareText||null,asset:'XLM',policy:Number(selectedPolicy)}:
+    {version:selected==='USDC'?3:2,title,items,share:shareText||null,...(selected==='USDC'?{asset:selected}:{})});
   const fundingMinutes=Number(form.get('fundingMinutes'));
   const fulfillmentMinutes=Number(form.get('fulfillmentMinutes'));
   if (!isWallet(supplier)) throw Error('Enter a valid public Stellar wallet address for the supplier.');
@@ -76,6 +83,7 @@ function trusted(hash, id) {
 function eq(val, wanted) { return val?.length===wanted.length && wanted.every((value,i)=>val[i]===value); }
 const contractId = result => Address.fromScVal(result.returnValue).toString();
 export async function getVerifiedOrder(link, options={}) {
+  if(link?.manifest?.version===4)return v4.readOrder(link,{...options,wasmHash:V4_WASM_HASH});
   const {asset:expectedAsset, version}=validateManifest(link.manifest);
   if(version===3&&!(options.enabledUsdc??USDC_PUBLIC_ENABLED))throw Error('USDC protected orders are not enabled in this release.');
   return getVerifiedOrderById(link.id,{...options,expectedAsset:expectedAsset??'XLM',expectedHash:await hashManifest(link.manifest)});
@@ -205,6 +213,7 @@ export async function readProtectedReceipt(hash,{rpcServer=server}={}) {
 }
 export const createdOrderId = result => contractId(result);
 export function createProtected(signer,draft,options={}) {
+  if(draft?.manifest?.version===4)return v4.createOrder(signer,draft,{...options,wasmHash:V4_WASM_HASH});
   const asset=termsAsset(draft.manifest);
   if(asset.wasmHash&&!(options.enabledUsdc??USDC_PUBLIC_ENABLED))throw Error('USDC protected orders are not enabled in this release.');
   const hash=asset.wasmHash??options.wasmHash??protectedWasmHash;
@@ -217,6 +226,7 @@ export function createProtected(signer,draft,options={}) {
   }),options));
 }
 export function submitProtectedAction(signer,link,action,payload,options={}) {
+  if(link?.manifest?.version===4)return v4.submitOrderAction(signer,link,action,payload,{...options,wasmHash:V4_WASM_HASH});
   return protectedAction(signer,link,action,payload,options);
 }
 async function protectedAction(signer,link,action,payload,{lookup=getVerifiedOrder, participation=getVerifiedParticipation,...opts}) {

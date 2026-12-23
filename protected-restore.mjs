@@ -5,6 +5,7 @@ import {
 import {pause, server} from './network.mjs';
 import {protectedWasmHash} from './protected-code.mjs';
 import {USDC_V3_WASM_HASH} from './protected-assets.mjs';
+import {wasmHash as immediateWasmHash} from './contract-hash.mjs';
 
 const MAX_FEE = 100_000_000n; // 10 test XLM maximum charged for a voluntary restore
 const BASE_FEE = 10_000n; // fee bid: 0.001 test XLM
@@ -15,7 +16,9 @@ const fingerprint = tx => tx.hash().toString('hex');
 const wallet = value => typeof value === 'string' && StrKey.isValidEd25519PublicKey(value);
 const ledger = scope => {
   const version = scope?.version === undefined ? 2 : scope.version;
-  const hash = version===2 ? protectedWasmHash : version===3 ? USDC_V3_WASM_HASH : null;
+  const candidate=scope?.v4WasmHash;
+  const hash = version===2 ? protectedWasmHash : version===3 ? USDC_V3_WASM_HASH :
+    version===4 && ![immediateWasmHash,protectedWasmHash,USDC_V3_WASM_HASH].includes(candidate) ? candidate : null;
   if (!scope || !StrKey.isValidContract(scope.orderId ?? '') ||
       (scope.participant != null && !wallet(scope.participant)) ||
       !/^[a-f0-9]{64}$/.test(hash ?? '')) {
@@ -141,10 +144,10 @@ const build = (account, operation, data) => {
  * Probe using an unsigned immutable read, then quote an explicit RestoreFootprint.
  * This method never signs or sends and only inspects the payer's own member record.
  */
-export async function prepareProtectedRestore({orderId,source,participant,version=2}, {rpcServer=server}={}) {
+export async function prepareProtectedRestore({orderId,source,participant,version=2,v4WasmHash}, {rpcServer=server}={}) {
   if (!wallet(source) || (participant != null && (participant!==source || !wallet(participant))))
     throw new Error('Use your own connected Stellar Testnet wallet to check a recovery.');
-  const scope = {orderId,participant,version};
+  const scope = {orderId,participant,version,v4WasmHash};
   const {allowed} = ledger(scope);
   await testnet(rpcServer);
   const account = await rpcServer.getAccount(source);

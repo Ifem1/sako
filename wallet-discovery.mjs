@@ -4,13 +4,15 @@ import {wasmHash} from './contract-hash.mjs';
 import {protectedWasmHash} from './protected-code.mjs';
 import {network, server} from './network.mjs';
 import {readOrder} from './order-read.mjs';
-import {getVerifiedOrderById, getVerifiedParticipation} from './protected-network.mjs';
+import {getVerifiedOrderById, getVerifiedParticipation, token as nativeXlmSac} from './protected-network.mjs';
+import {V4_WASM_HASH} from './protected-v4-code.mjs';
+import {readOrderById as readV4OrderById,validatePolicy} from './sdk/v4.mjs';
 
 export const PAGE_SIZE=30;
 export const MAX_DISCOVERY_PAGES=2;
 export const MAX_DISCOVERY_CONTRACTS=10;
 const horizon='https://horizon-testnet.stellar.org';
-const hashes=new Map([[wasmHash,'standard'],[protectedWasmHash,'protected'],...(USDC_PUBLIC_ENABLED?[[USDC_V3_WASM_HASH,'protected-usdc']]:[])]);
+const hashes=new Map([[wasmHash,'standard'],[protectedWasmHash,'protected'],[V4_WASM_HASH,'protected-v4'],...(USDC_PUBLIC_ENABLED?[[USDC_V3_WASM_HASH,'protected-usdc']]:[])]);
 const methods={
   contribute:'Contribution', refund:'Refund claim',
   accept:'Supplier acceptance', declare_fulfillment:'Fulfillment declaration', approve:'Contributor approval',
@@ -57,6 +59,13 @@ export function classifyHorizonRecord(row,address) {
           executable.switch()!==xdr.ContractExecutableType.contractExecutableWasm()) return null;
       declaredKind=orderType(hex(executable.wasmHash()));
       if(!declaredKind) return null;
+      if(declaredKind==='protected-v4'){
+        const fields=args.constructorArgs();
+        if(fields.length!==8||Address.fromScVal(fields[0]).toString()!==address||
+          Address.fromScVal(fields[2]).toString()!==nativeXlmSac||
+          fields[7].switch()!==xdr.ScValType.scvU32())return null;
+        validatePolicy(scValToNative(fields[7]));
+      }
       const input=xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
         networkId:hash(new TextEncoder().encode(network)),contractIdPreimage:preimage
       }));
@@ -86,9 +95,17 @@ async function pinnedContract(id,rpcServer) {
   const code=entry.val.contractData().val().instance().executable();
   if(code.switch()!==xdr.ContractExecutableType.contractExecutableWasm())return null;
   const kind=orderType(hex(code.wasmHash()));
-  if(kind==='protected-usdc'){
+  if(kind==='protected-usdc'||kind==='protected-v4'){
     const state=entry.val.contractData().val().instance().storage()??[];
-    if(!state.some(row=>scValToNative(row.val())?.token===USDC_TESTNET_SAC))return null;
+    if(kind==='protected-usdc'){
+      if(!state.some(row=>scValToNative(row.val())?.token===USDC_TESTNET_SAC))return null;
+    }else{
+      if(!state.some(row=>{
+        const value=scValToNative(row.val());
+        if(value?.token!==nativeXlmSac)return false;
+        try {validatePolicy(value.policy);return true;}catch{return false;}
+      }))return null;
+    }
   }
   return kind??null;
 }
@@ -100,7 +117,7 @@ async function workers(input,count,fn) {
   }));
 }
 export async function discoverWalletOrders(address,{fetcher=globalThis.fetch,rpcServer=server,verifyContract=pinnedContract,
-  protectedRead=getVerifiedOrderById,standardRead=readOrder,participantRead=getVerifiedParticipation,includeCurrent=true,includeParticipation=false,supplierAddress}={}) {
+  protectedRead=getVerifiedOrderById,v4Read=readV4OrderById,standardRead=readOrder,participantRead=getVerifiedParticipation,includeCurrent=true,includeParticipation=false,supplierAddress}={}) {
   if(!isWallet(address))throw Error('Enter a valid public Stellar address starting with G. Never paste a secret key.');
   if(supplierAddress!==undefined&&!isWallet(supplierAddress))throw Error('Enter the supplier’s valid public Stellar Testnet address.');
   const rows=[], seen=new Set();
@@ -128,19 +145,19 @@ export async function discoverWalletOrders(address,{fetcher=globalThis.fetch,rpc
     let kind;
     try { kind=await verifyContract(id,rpcServer); }
     catch { unavailable++; return; } // Missing/archived/RPC failure is not a verified balance or identity.
-    if(kind!=='standard'&&kind!=='protected'&&kind!=='protected-usdc')return;
+    if(!['standard','protected','protected-usdc','protected-v4'].includes(kind))return;
     const symbol=kind==='protected-usdc'?'USDC':'XLM';
     const protectedKind=kind!=='standard';
     const activity=actions.filter(row=>row.id===id&&(!row.declaredKind||row.declaredKind===kind)&&
       (protectedKind||!protectedOnly.has(row.method)));
     if(!activity.length)return;
-    const order={id,kind:protectedKind?'protected':'standard',asset:symbol,roles:[...new Set(activity.map(row=>row.method==='create'?'Organizer':
+    const order={id,kind:protectedKind?'protected':'standard',asset:symbol,...(kind==='protected-v4'?{contractVersion:4}:{}),roles:[...new Set(activity.map(row=>row.method==='create'?'Organizer':
       row.method==='accept'||row.method==='declare_fulfillment'?'Supplier':'Contributor'))],confirmedActions:activity,
       observedInstallments:activity.reduce((sum,row)=>sum+(row.amount??0n),0n)};
     if(supplierAddress===undefined)orders.set(id,order);
     if(!includeCurrent&&supplierAddress===undefined)return;
     try {
-      order.current=protectedKind?await protectedRead(id,{rpcServer,...(symbol==='USDC'?{discoverUsdc:true}:{})}):await standardRead(id,rpcServer);
+      order.current=kind==='protected-v4'?await v4Read(id,{rpcServer,wasmHash:V4_WASM_HASH}):protectedKind?await protectedRead(id,{rpcServer,...(symbol==='USDC'?{discoverUsdc:true}:{})}):await standardRead(id,rpcServer);
       if(supplierAddress!==undefined){
         if(!protectedKind||order.current.organizer!==address||order.current.supplier!==supplierAddress)return;
         order.roles=['Supplier'];

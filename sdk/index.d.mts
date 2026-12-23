@@ -4,7 +4,7 @@ export {
   hashManifest, protectedFragment, parseProtectedFragment, receiptUrl,
   token,
 } from '../protected-network.mjs';
-export type {ProtectedAction,ProtectedDraft,ProtectedLink,ProtectedManifest,ProtectedOrder,ProtectedSigner,ProtectedSubmitOptions} from '../protected-network.mjs';
+export type {ApprovalPolicy,ProtectedAction,ProtectedDraft,ProtectedLink,ProtectedManifest,ProtectedOrder,ProtectedSigner,ProtectedSubmitOptions} from '../protected-network.mjs';
 import type {rpc} from '@stellar/stellar-sdk';
 import type {ProtectedSigner,ProtectedDraft,ProtectedLink,ProtectedSubmitOptions} from '../protected-network.mjs';
 export type PersistedOptions=ProtectedSubmitOptions & {onPending:(hash:string,expiresAt:number)=>void|Promise<void>};
@@ -17,12 +17,12 @@ export type UsdcTrustline =
  | {status:'authorized'|'unauthorized';ledger:number;balance:bigint;spendable:bigint;receivable:bigint};
 export function readOfficialUsdcTrustline(address:string):Promise<UsdcTrustline>;
 export function createOfficialUsdcTrustline(signer:ProtectedSigner,options:PersistedOptions):Promise<rpc.Api.GetSuccessfulTransactionResponse>;
-export const release:Readonly<{network:'Stellar Testnet';networkPassphrase:string;asset:'XLM';decimals:7;immediateWasmHash:string;protectedWasmHash:string;protectedAssets:readonly ('XLM'|'USDC')[];officialUsdc?:Readonly<{issuer:string;sac:string;wasmHash:string}>}>;
+export const release:Readonly<{network:'Stellar Testnet';networkPassphrase:string;asset:'XLM';decimals:7;immediateWasmHash:string;protectedWasmHash:string;protectedAssets:readonly ('XLM'|'USDC')[];officialUsdc?:Readonly<{issuer:string;sac:string;wasmHash:string}>;experimentalV4:Readonly<{asset:'XLM';wasmHash:string;policies:readonly (0|1|2)[]}>}>;
 export interface RestorePlan {
  readonly kind:'archive-restore';
  readonly network:'Stellar Testnet';
  readonly orderId:string;
- readonly version:2|3;
+ readonly version:2|3|4;
  readonly source:string;
  readonly entries:readonly string[];
  readonly feeStroops:string;
@@ -30,7 +30,7 @@ export interface RestorePlan {
  readonly hash:string;
 }
 export type RecoveryCheck=RestorePlan|{kind:'readable'|'not-recorded'|'unavailable';reason?:string};
-export function quoteStorageRecovery(scope:{orderId:string;source:string;participant?:string;version?:2|3}, options?:{rpcServer?:rpc.Server}):Promise<RecoveryCheck>;
+export function quoteStorageRecovery(scope:{orderId:string;source:string;participant?:string;version?:2|3|4}, options?:{rpcServer?:rpc.Server}):Promise<RecoveryCheck>;
 export function restoreStorage(plan:RestorePlan, options:{
  signer:ProtectedSigner; authorize:(plan:RestorePlan)=>boolean|Promise<boolean>;
  onPending:(hash:string,expiresAt:number)=>void|Promise<void>;

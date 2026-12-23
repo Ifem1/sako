@@ -1,3 +1,5 @@
+import {minimumApproval} from './sdk/v4.mjs';
+import {V4_WASM_HASH} from './protected-v4-code.mjs';
 import {protectedPendingKey as pendingKey,readPending,assertNoPending,writePending,removePending,matchingReceipt,expiredWithinRetainedHistory} from './pending-journal.mjs';
 import {prepareProtectedRestore,submitProtectedRestore} from './protected-restore.mjs';
 import {mountSupplierDiscovery} from './workspace-shell.mjs';
@@ -16,6 +18,11 @@ const bookKey='sako.testnet.protected.saved';
 const receiptKey='sako.testnet.protected.receipts';
 const maxSaved=30;
 const amount=(value,asset='XLM')=>formatXlm(value)+' test '+asset;
+const policyOf=m=>m?.version===4?m.policy:0;
+const policyText=p=>['strictly over 50%','at least two-thirds','all contributed value'][p];
+const dominanceText=p=>p===0?'A single wallet above 50% can authorize payout after the supplier’s declaration.':p===1?'A single wallet holding at least two-thirds can authorize payout after the supplier’s declaration.':'All contributed value must approve; a wallet that funded the entire target can authorize payout alone.';
+const v4PolicyCopy=p=>['Strict majority by contributed value','At least two-thirds by contributed value','Unanimity by contributed value'][p];
+
 const progressCopy=(paid,share,symbol)=>{
   const target=share?parseXlm(share):0n;
   return !target?amount(paid,symbol)+' contributed · no suggested share':
@@ -23,9 +30,9 @@ const progressCopy=(paid,share,symbol)=>{
 };
 // Display-only arithmetic. Soroban remains the authority for every action.
 // Amounts are seven-decimal integer stroops; a strict majority is floor(target/2)+1.
-export function approvalSummary(target,approved,paid=0n,additional=0n) {
+export function approvalSummary(target,approved,paid=0n,additional=0n,policy=0) {
   if(typeof target!=='bigint'||target<=0n||[approved,paid,additional].some(n=>typeof n!=='bigint'||n<0n||n>target)||paid+additional>target) throw new Error('Invalid approval amounts.');
-  const threshold=target/2n+1n, weight=paid+additional;
+  const threshold=minimumApproval(target,policy), weight=paid+additional;
   const remaining=approved>=threshold?0n:threshold-approved;
   const basisPoints=weight*10000n/target;
   const whole=basisPoints/100n, fraction=(basisPoints%100n).toString().padStart(2,'0').replace(/0+$/,'');
@@ -36,7 +43,8 @@ const hex=bytes=>Array.from(bytes??[], b=>b.toString(16).padStart(2,'0')).join('
 // independent token-balance query (unsolicited transfers are not order funds).
 export function settlementSnapshot(order,manifest,readAt) {
   const {symbol}=termsAsset(manifest);
-  const {threshold,remaining}=approvalSummary(order.target,order.approval_weight);
+  if(manifest.version===4&&order.policy!==manifest.policy)throw Error('Stellar policy does not match the shared terms.');
+  const {threshold,remaining}=approvalSummary(order.target,order.approval_weight,0n,0n,policyOf(manifest));
   const paid=order.status==='Settled'?order.funded:0n;
   const held=order.funded-order.refunded-paid;
   if(held<0n)throw Error('Inconsistent Stellar order totals.');
@@ -96,7 +104,10 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       ['Suggested share',manifest.share?amount(parseXlm(manifest.share),symbol):'No suggested share'],
       ['Fund by',localTime(order.funding_deadline??order.fundingDeadline)],
       ['Approve by',localTime(order.fulfillment_deadline??order.fulfillmentDeadline)],
-      ['Settlement','Supplier acceptance, full funding, supplier declaration, then approval of more than half the goal. Exact minimum: '+amount(approvalSummary(order.target,0n).threshold,symbol)+'. One contributor above half can authorize alone.'],
+      ['Settlement',manifest.version===4?
+        'Supplier acceptance, full funding, supplier declaration, then '+v4PolicyCopy(manifest.policy)+'. Exact minimum: '+amount(approvalSummary(order.target,0n,0n,0n,manifest.policy).threshold,symbol)+'. '+dominanceText(manifest.policy):
+        'Supplier acceptance, full funding, supplier declaration, then approval of more than half the goal. Exact minimum: '+amount(approvalSummary(order.target,0n).threshold,symbol)+'. One contributor above half can authorize alone.'],
+      ...(manifest.version===4?[['Approval policy','V4 · '+v4PolicyCopy(manifest.policy)+' · immutable. Higher approval requirements can increase the risk of buyers withholding supplier payment.']]:[]),
       ['Refund policy','If funding or approval misses its deadline, each contributor must claim their own contribution with the original wallet. Refunds are not automatic.'],
       ['Supplier risk','If approvals are withheld or late, contributors can reclaim their money even after the supplier declares fulfillment. Sako does not verify delivery or arbitrate disputes.'],
     ];
@@ -212,12 +223,13 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   }
   function confirmTemporarySignature(info) {
     const fields=[['Local testnet wallet',info.owner],['Maximum network fee',formatXlm(info.fee)+' test XLM']];
+    if(info.policy!==undefined)fields.push(['Immutable approval policy',v4PolicyCopy(info.policy)]);
     if(info.orderId)fields.push(['Order contract',info.orderId]);
     if(info.supplier)fields.push(['Supplier wallet',info.supplier]);
     if(info.action==='restore_storage')fields.push(['Storage scope',info.entries.join(', ')]);
     if(info.action==='usdc_trustline')fields.push(['Official Circle Testnet issuer',USDC_TESTNET_ISSUER],['Receive limit',USDC_TRUST_LIMIT+' test USDC']);
     if(info.amount!==undefined)fields.push([info.action==='create'?'Group target (not charged now)':'Amount',amount(info.amount,info.asset)]);
-    const message=info.action==='accept'?'Accepting fixes your agreement. Even after delivery, payment requires sufficient buyer approval before the final deadline. If that fails, buyers can reclaim contributions; there is no arbitrator.':info.action==='contribute'?'Contributions set financial voting weight, not headcount. A buyer above half the target can authorize payout after fulfillment. Refunds require this wallet and an individual claim.':info.action==='refund'?'This claims only your remaining contribution. Check the amount and maximum network fee.':info.action==='usdc_trustline'?'No USDC is moved. Creating a trustline may increase the minimum test XLM reserve.':info.action==='restore_storage'?'Storage only. This cannot pay the supplier, move contributions or claim a refund.':'Only Stellar Testnet will be used. Check the action and maximum fee before signing.';
+    const message=info.action==='accept'?'Accepting fixes your agreement. Even after delivery, payment requires sufficient buyer approval before the final deadline. If that fails, buyers can reclaim contributions; there is no arbitrator.':info.action==='contribute'?'Contributions set financial voting weight, not headcount. '+dominanceText(info.policy??0)+' Refunds require this wallet and an individual claim.':info.action==='refund'?'This claims only your remaining contribution. Check the amount and maximum network fee.':info.action==='usdc_trustline'?'No USDC is moved. Creating a trustline may increase the minimum test XLM reserve.':info.action==='restore_storage'?'Storage only. This cannot pay the supplier, move contributions or claim a refund.':'Only Stellar Testnet will be used. Check the action and maximum fee before signing.';
     return reviewTemporary(info.label,message,fields,'Sign testnet transaction');
   }
   function endTemporary() {
@@ -246,8 +258,11 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('protectedConfig').hidden=configured;
     el('settlementAssetChoice').hidden=!enabledUsdc;
     const picked=el('settlementAsset');
+    const policyChoice=el('approvalPolicyChoice'), policy=el('approvalPolicy');
+    policyChoice.hidden=false;
     picked.disabled=!enabledUsdc;
     picked.onchange=()=>{
+      policyChoice.hidden=picked.value==='USDC';policy.disabled=policyChoice.hidden;if(policy.disabled)policy.value='';
       el('groupTargetUnit').textContent='Group target in test '+picked.value;
       el('protectedAssetHint').textContent=picked.value==='USDC'?
         'Official Circle USDC on Stellar Testnet. Participant wallets need a USDC trustline and test XLM for fees.':
@@ -393,7 +408,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
         'Recorded principal: '+amount(held,symbol)+' held, '+amount(paid,symbol)+' paid to supplier, '+amount(refunded,symbol)+' refunded.',
         'Funding deadline (UTC): '+utcTime(order.funding_deadline),
         'Fulfillment/approval deadline (UTC): '+utcTime(order.fulfillment_deadline),
-        'Approval rule: strictly over half of the target (contribution-weighted); minimum '+amount(threshold,symbol)+'. A single wallet above half may authorize payout alone.',
+        link.manifest.version===4?'Approval rule: '+v4PolicyCopy(link.manifest.policy)+'; minimum '+amount(threshold,symbol)+'. '+dominanceText(link.manifest.policy):'Approval rule: strictly over half of the target (contribution-weighted); minimum '+amount(threshold,symbol)+'. A single wallet above half may authorize payout alone.',
         'Recorded approval weight: '+amount(order.approval_weight,symbol)+
           (order.status==='Refundable'||order.status==='Settled'?'; approval closed.':'; '+amount(remaining,symbol)+' remaining.'),
         'Next step: '+next,
@@ -426,7 +441,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       if(link!==current)throw Error('The open order changed. Open it again before checking storage.');
       const source=signer.publicKey();
       const participant=el('restoreScope').value==='participant'?source:undefined;
-      const plan=await quoteStorage({orderId:link.id,source,participant,version:link.manifest.version});
+      const plan=await quoteStorage({orderId:link.id,source,participant,version:link.manifest.version,...(link.manifest.version===4?{v4WasmHash:V4_WASM_HASH}:{})});
       if(link!==current||source!==wallet?.publicKey())return;
       const msg=el('restoreMessage');
       if(plan.kind!=='archive-restore'){
@@ -580,9 +595,12 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       el('protectedOrderName').textContent=link.manifest.title;
       el('protectedFunding').textContent=formatXlm(order.funded)+' / '+amount(order.target,symbol);
       el('protectedApproval').textContent=formatXlm(order.approval_weight)+' / '+amount(order.target,symbol);
-      const {threshold,remaining}=approvalSummary(order.target,order.approval_weight);
+      const {threshold,remaining}=approvalSummary(order.target,order.approval_weight,0n,0n,policyOf(link.manifest));
       el('approvalThreshold').textContent='Minimum approval: '+amount(threshold,symbol)+'.';
-      el('approvalRemaining').textContent=order.status==='Settled'?'Approval threshold met. Payment completed.':order.status==='Refundable'?'Approval is closed. Refunds are now the applicable path.':amount(remaining,symbol)+' more approval needed (strictly over 50%).';
+      el('approvalRemaining').textContent=order.status==='Settled'?'Approval threshold met. Payment completed.':order.status==='Refundable'?'Approval is closed. Refunds are now the applicable path.':amount(remaining,symbol)+' more approval needed ('+policyText(policyOf(link.manifest))+').';
+      el('approvalWeightHint').textContent='Approval follows money contributed, not headcount. '+dominanceText(policyOf(link.manifest));
+      el('supplierPolicyRisk').textContent='Full funding reserves the money but does not guarantee your payment. Declare fulfillment after the group has what it agreed to buy. Buyers must meet the '+policyText(policyOf(link.manifest))+' approval requirement before the approval deadline.';
+      el('contributionWeightHint').textContent='Your contribution determines your approval weight. '+dominanceText(policyOf(link.manifest));
       el('protectedMeter').value=percentage(order.funded,order.target);
       el('protectedRaisedLine').textContent=order.status==='Collecting'?
         amount(order.target-order.funded,symbol)+' to go · '+timeLeft(order.funding_deadline):
@@ -590,7 +608,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       const [title,copy]=state[order.status];
       const refundedAll=order.status==='Refundable' && order.funded>0n && order.refunded===order.funded;
       el('v2Stage').textContent=refundedAll?'All contributions refunded':title;
-      el('protectedPhase').textContent=refundedAll?'Every recorded contribution has been claimed. No further refund is available.':copy;
+      el('protectedPhase').textContent=refundedAll?'Every recorded contribution has been claimed. No further refund is available.':order.status==='Settled'&&link.manifest.version===4?'The immutable '+v4PolicyCopy(link.manifest.policy).toLowerCase()+' was met. Stellar released the funds to the named supplier.':copy;
       renderTerms('viewTerms',terms(order,link.manifest));
       const proof=hex(order.fulfillment_hash);
       el('protectedProof').textContent=proof?'Fulfillment fingerprint on Stellar: '+proof:'No fulfillment declaration recorded.';
@@ -655,7 +673,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     try {
       const additional=parseXlm(input.value);
       if(additional<=0n||additional>order.target-order.funded)return;
-      const summary=approvalSummary(order.target,order.approval_weight,personal.paid,additional);
+      const summary=approvalSummary(order.target,order.approval_weight,personal.paid,additional,policyOf(current.manifest));
       out.textContent='After this contribution, your wallet would account for '+summary.percent+' of the target ('+amount(summary.weight,symbol)+'). '+(summary.dominant?'You alone could meet the approval threshold after full funding and the supplier’s declaration.':'You alone would not meet the approval threshold.');
       out.classList.toggle('weight-warning',summary.dominant);
     } catch {/* Invalid amount is handled by the existing form and signing guards. */}
@@ -681,7 +699,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     weight.hidden=!order||!w||supplier||!personal||order.status==='Settled'||order.status==='Refundable';
     weight.textContent='';
     if(!weight.hidden) {
-      const summary=approvalSummary(order.target,order.approval_weight,personal.paid);
+      const summary=approvalSummary(order.target,order.approval_weight,personal.paid,0n,policyOf(current.manifest));
       weight.textContent='Your wallet’s approval weight: '+summary.percent+' of the target ('+amount(summary.weight,symbol)+'). '+(summary.dominant?'Your wallet alone can meet the threshold after full funding and the supplier’s declaration.':'Your wallet alone cannot meet the threshold.');
       weight.classList.toggle('weight-warning',summary.dominant);
     }
@@ -724,7 +742,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       status('Review this protected '+action.replaceAll('_',' ')+' in your testnet wallet.');
       const perform=()=>submit(signer,link,action,payload,txOptions(action,link.id,link.manifest));
       const expected=localSigner()?{
-        action,orderId:link.id,supplier:order.supplier,asset:termsAsset(link.manifest).symbol,
+        action,orderId:link.id,supplier:order.supplier,manifest:link.manifest,asset:termsAsset(link.manifest).symbol,
         amount:typeof payload==='bigint'?payload:undefined,
         digest:action==='accept'?await hashManifest(link.manifest):action==='declare_fulfillment'?await hashProgressNote(payload):undefined,
       }:null;

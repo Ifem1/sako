@@ -15,10 +15,10 @@ A group trip fell through after some friends had already sent money. Getting the
 1. **Organizer:** create a quote with the items, supplier’s public Stellar address, funding target and deadlines. Share the link. Anyone can inspect the verified terms without connecting a wallet.
 2. **Supplier:** verify and sign acceptance of those exact terms. They cannot be changed after the order is created.
 3. **Contributors:** chip in with one payment or several installments. Reaching the target holds the funds in Soroban; it does not pay the supplier.
-4. **Settlement:** after the supplier declares fulfillment, contributors whose payments add up to **more than half of the target** must approve. The qualifying approval pays only the supplier recorded in the quote.
+4. **Settlement:** after the supplier declares fulfillment, contributors must meet the **immutable contribution-weighted approval requirement** (strict majority by default). The qualifying approval pays only the supplier recorded in the quote.
 5. **Refunds:** if funding or approval misses its cutoff before settlement, each contributor can sign a separate claim for their own payment. The organizer cannot claim another person’s refund.
 
-Protected orders support **test XLM** and **official Circle test USDC**. [USDC setup and issuer details](USDC.md). The earlier Standard mode remains XLM-only and pays immediately when fully funded.
+Protected orders support **test XLM** and **official Circle test USDC**. The isolated readiness preview offers three choices for native XLM: original strict majority, V4 at least two-thirds or V4 unanimity; V2 XLM and V3 USDC retain strict majority. The chosen rule is locked on-chain and included in the verified shared terms. [V4 signed proof and exact thresholds](contract-v4/README.md). Higher thresholds may increase the chance of supplier non-payment if contributors withhold approval; there is no independent dispute resolver. The homepage simulation and submitted video are the original strict-majority teaching examples. [USDC setup and issuer details](USDC.md). The earlier Standard mode remains XLM-only and pays immediately when fully funded.
 
 ## Verify the exact boundary
 

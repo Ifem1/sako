@@ -61,7 +61,7 @@ export function mountHomepageDemo(doc,host=globalThis) {
     const order=orders[el('example').value];
     const isProtected=mode==='protected';
     el('items').textContent=order.items;
-    el('demoLabel').textContent=(isProtected?'Protected':'Standard')+' demo · simulated credits';
+    el('demoLabel').textContent=(isProtected?'Protected demo · strict majority':'Standard demo')+' · simulated credits';
     el('demoMode').textContent=isProtected?'Try standard mode (immediate payment)':'Back to protected mode (approval required)';
     el('groupLabel').textContent=isProtected?'Group funded':'Group total';
     show('demoAgreement',isProtected);

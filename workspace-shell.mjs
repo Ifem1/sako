@@ -4,7 +4,25 @@ import {server} from './network.mjs';
 import {USDC_PUBLIC_ENABLED, readTestnetUsdc} from './protected-assets.mjs';
 import {formatXlm} from './order-read.mjs';
 
-import {getVerifiedOrder, getVerifiedParticipation, parseProtectedFragment, protectedFragment, receiptUrl} from './protected-network.mjs';
+import {getVerifiedOrder as legacyRead, getVerifiedParticipation, parseProtectedFragment as legacyParse, protectedFragment as legacyFragment, receiptUrl} from './protected-network.mjs';
+import {V4_WASM_HASH} from './protected-v4-code.mjs';
+import {readOrder as v4Read,parseProtectedFragment as v4Parse,protectedFragment as v4Fragment,POLICY_LABELS} from './sdk/v4.mjs';
+
+function parseProtectedFragment(fragment){
+  // Inspect version only to dispatch; the selected decoder validates the entire
+  // link. Never accept an invalid V4 manifest through the older decoder.
+  let version;
+  if(typeof fragment==='string'&&fragment.startsWith('#order=')&&fragment.length<=6000){
+    try{version=JSON.parse(decodeURIComponent(fragment.slice(7)))?.manifest?.version;}catch{}
+  }
+  return version===4?v4Parse(fragment):legacyParse(fragment);
+}
+const protectedFragment=row=>row?.manifest?.version===4?v4Fragment(row):legacyFragment(row);
+const getVerifiedOrder=row=>row?.manifest?.version===4?v4Read(row,{wasmHash:V4_WASM_HASH}):legacyRead(row);
+const versionLabel=order=>order?.contractVersion===4?'Protected V4':'Protected';
+const policyDetail=order=>order?.contractVersion===4&&Number.isInteger(order.policy)&&POLICY_LABELS[order.policy]&&typeof order.minimumApproval==='bigint'
+  ?' · '+POLICY_LABELS[order.policy]+' · minimum '+amountLabel(order.minimumApproval,'XLM')+' approved': '';
+
 
 const amountLabel=(value,asset)=>formatXlm(value)+' test '+(asset==='USDC'?'USDC':'XLM');
 
@@ -141,7 +159,7 @@ export function mountProtectedDashboard(doc,host,{orderLookup=getVerifiedOrder}=
           const target=list.querySelector('[data-order="'+row.id+'"] .route-meta');
           if(!target)return;
           if(order&&typeof order.funded==='bigint'&&typeof order.target==='bigint'&&Object.hasOwn(states,order.status)) {
-            target.textContent=protectedPhase(order)+' · '+formatXlm(order.funded)+' / '+amountLabel(order.target,order.asset)+' funded';
+            target.textContent=protectedPhase(order)+' · '+formatXlm(order.funded)+' / '+amountLabel(order.target,order.asset)+' funded'+policyDetail(order);
             verified++;
           } else target.textContent='Status unavailable · open the order for details.';
         }));
@@ -220,7 +238,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
           const item=make('li');
           const order=mode==='history'?contracts.get(row.id):row;
           const saved=titles.get(row.id);
-          const name=(order.kind==='protected'?'Protected':'Standard')+' order '+row.id.slice(0,8)+'…';
+          const name=(order.kind==='protected'?versionLabel(order):'Standard')+' order '+row.id.slice(0,8)+'…';
           const asset=order.asset??'XLM';
           if(mode==='history'){
             item.append(make('strong',row.action),p(name+' · Stellar ledger '+row.ledger+
@@ -229,7 +247,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
           } else {
             let detail=name+' · '+row.roles.join(', ');
             if(row.kind==='protected'&&row.current?.status&&Object.hasOwn(states,row.current.status))
-              detail+=' · '+protectedPhase(row.current)+' · '+formatXlm(row.current.funded)+' / '+amountLabel(row.current.target,asset)+' funded';
+              detail+=' · '+protectedPhase(row.current)+' · '+formatXlm(row.current.funded)+' / '+amountLabel(row.current.target,asset)+' funded'+policyDetail(row.current);
             else if(row.current?.paid===true)detail+=' · Paid to supplier';
             else if(!row.current)detail+=' · Current order state unavailable';
             item.append(make('strong',saved?.manifest.title??name),p(detail,'route-meta'));
@@ -368,7 +386,7 @@ export function mountWorkspace(doc,host,{accountLookup=lookupPublicAccount,order
       card('Saved orders and receipts',p('Saved links and recent receipts are kept in this browser. You can still open an invite without saving it.'),a('Manage immediate-settlement links ↗','/orders'),p(''),a('Manage protected links ↗','/protected')));
   } else {
     const questions=[
-      ['What happens when a protected order is fully funded?','Nothing is paid yet. The supplier declares fulfillment, then contributors holding more than half the funding target must approve.'],
+      ['What happens when a protected order is fully funded?','Nothing is paid yet. The supplier declares fulfillment. Legacy protected orders use strict majority by contributed amount; configurable V4 XLM orders use their immutable selected threshold (strict majority, at least two-thirds, or all contributed value). Approval is weighted by money, not headcount. Higher thresholds can make payment harder if contributors withhold approval.'],
       ['What happens if a deadline is missed?','If the order is not fully funded by the funding deadline, or settlement is not approved by the final deadline, each contributor can claim the remaining amount in the original Testnet asset. The refund is not sent automatically.'],
       ['Do I need to install a wallet?','Not to read, follow an invite, use the simulation, or inspect receipts. To sign a live testnet action, use a supported testnet wallet or the temporary option on the protected order page.'],
       ['Does Sako verify physical delivery?','No. Contributors verify fulfillment before they approve. A supplier reference can confirm that it matches what was recorded, not whether delivery actually happened.'],
@@ -430,8 +448,8 @@ export function mountSupplierDiscovery(doc,host,{discoveryLookup=discoverWalletO
       for(const row of result.orders){
         const item=make('li'), snapshot=row.current, saved=protectedLinks(host).find(link=>link.id===row.id);
         const refundedAll=hasFinishedRefunds(snapshot);
-        item.append(make('strong',saved?.manifest.title??'Protected order '+row.id.slice(0,8)+'…'),
-          p(protectedPhase(snapshot)+' · '+formatXlm(snapshot.funded)+' / '+amountLabel(snapshot.target,row.asset)+' funded','route-meta'),
+        item.append(make('strong',saved?.manifest.title??versionLabel(row)+' order '+row.id.slice(0,8)+'…'),
+          p(protectedPhase(snapshot)+' · '+formatXlm(snapshot.funded)+' / '+amountLabel(snapshot.target,row.asset)+' funded'+policyDetail(snapshot),'route-meta'),
           p(refundedAll?'No further claims remain.':(supplierActions[snapshot.status]??''),'route-meta'),
           ...(saved?[a('Open saved supplier invite ↗',hrefFor(saved,true))]:[]),
           a('Inspect contract ↗','https://stellar.expert/explorer/testnet/contract/'+row.id,true));

@@ -148,3 +148,19 @@ test('protected UI opt-in, funding, signing confirmation and discard never persi
  assert.equal(e('temporaryDetails').hidden,true);
  assert.equal(e('protectedConnect').disabled,false);
 });
+
+test('V4 local signing verifies pinned code, immutable policy type, constructor length and digest',async()=>{
+ const {V4_WASM_HASH}=await import('../protected-v4-code.mjs');
+ const reviews=[];
+ const w=approveWallet({confirm:async review=>{reviews.push(review);return true;}});
+ await w.confirmFunding();
+ const manifest={version:4,asset:'XLM',policy:1};
+ const expected={action:'create',manifest,asset:'XLM',supplier,target:7n,fundingDeadline:600,fulfillmentDeadline:900,digest};
+ const args=[addr(w.address),addr(supplier),addr(token),sc(7n,'i128'),sc(600n,'u64'),sc(900n,'u64'),sc(digest,'bytes')];
+ const op=(code,constructorArgs)=>Operation.createCustomContract({address:new Address(w.address),wasmHash:Buffer.from(code,'hex'),constructorArgs});
+ for(const wrong of [op(wasmHash,[...args,sc(1,'u32')]),op(V4_WASM_HASH,args),op(V4_WASM_HASH,[...args,sc(2,'u32')]),op(V4_WASM_HASH,[...args,sc(1,'i32')]),op(V4_WASM_HASH,[...args.slice(0,6),sc(new Uint8Array(32).fill(7),'bytes'),sc(1,'u32')])]){
+  w.arm(expected);assert.ok((await sign(w,wrong)).error);
+ }
+ w.arm(expected);assert.ok((await sign(w,op(V4_WASM_HASH,[...args,sc(1,'u32')]))).signedTxXdr);
+ assert.equal(reviews.length,1);assert.equal(reviews[0].policy,1);
+});

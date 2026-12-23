@@ -78,3 +78,7 @@ node scripts/verify-protected-evidence.mjs evidence/official-usdc-testnet.json -
 ## December 22 read-only reconciliation and separate isolated contention experiment
 
 [The nine-order reconciliation](evidence/RECONCILIATION-2026-12-22.md) independently checked 64 recorded order-action receipts and 36 terminal storage checks against public Testnet data. [The separate concurrent-contribution experiment](evidence/CONTRIBUTION_RACE.md) used one fresh V2 order and two overlapping final installments; both outcomes and fees were reconciled. Neither changed the original judge orders. These are engineering checks on selected cases, not a market pilot or a universal reliability estimate.
+
+## Separate V4 approval-policy experiment (preview)
+
+[Exact V4 signed evidence and reproduction](contract-v4/README.md) and [raw public receipt manifest](evidence/v4-policy-testnet.json). Four isolated orders: three 10-XLM payouts at exact thresholds and one 5-XLM unanimity timeout with individual 4/1 XLM refunds. 30 signed receipts independently checked; zero terminal escrow. These are **not** the original submitted video cases and do not modify the nine-order reconciliation or prior judge records.

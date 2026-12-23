@@ -1,7 +1,8 @@
-/** Sako V2 Testnet SDK. No wallet is created or funded by importing it. */
+/** Sako versioned Testnet SDK. No wallet is created or funded by importing it. */
 import {Address, Networks, TransactionBuilder, scValToNative} from '@stellar/stellar-sdk';
 import {readProtectedReceipt,createProtected,submitProtectedAction,addOfficialUsdcTrustline} from '../protected-network.mjs';
-import {submitProtectedRestore} from '../protected-restore.mjs';
+import {prepareProtectedRestore,submitProtectedRestore} from '../protected-restore.mjs';
+import {V4_WASM_HASH} from '../protected-v4-code.mjs';
 import {protectedWasmHash} from '../protected-code.mjs';
 import { USDC_PUBLIC_ENABLED, USDC_V3_WASM_HASH, USDC_TESTNET_ISSUER, USDC_TESTNET_SAC, readTestnetUsdc } from '../protected-assets.mjs';
 import {server} from '../network.mjs';
@@ -12,7 +13,7 @@ export {
   hashManifest, protectedFragment, parseProtectedFragment, receiptUrl,
   token,
 } from '../protected-network.mjs';
-export {prepareProtectedRestore as quoteStorageRecovery} from '../protected-restore.mjs';
+export function quoteStorageRecovery(scope,options){return prepareProtectedRestore(scope?.version===4?{...scope,v4WasmHash:V4_WASM_HASH}:scope,options);}
 
 function persisted(options) {
   if(typeof options?.onPending !== 'function') throw Error('Provide durable onPending storage before any signed action.');
@@ -28,6 +29,7 @@ export const release = Object.freeze({
   network:'Stellar Testnet', networkPassphrase:Networks.TESTNET,
   asset:'XLM', decimals:7, immediateWasmHash, protectedWasmHash,
   protectedAssets:Object.freeze(USDC_PUBLIC_ENABLED?['XLM','USDC']:['XLM']),
+  experimentalV4:Object.freeze({asset:'XLM',wasmHash:V4_WASM_HASH,policies:Object.freeze([0,1,2])}),
   ...(USDC_PUBLIC_ENABLED?{officialUsdc:Object.freeze({issuer:USDC_TESTNET_ISSUER,sac:USDC_TESTNET_SAC,wasmHash:USDC_V3_WASM_HASH})}:{}),
 });
 const binaryHex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
