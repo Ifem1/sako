@@ -26,3 +26,11 @@ Ask the supplier what protections would be needed against withheld payment and w
 ## Review candidate browser checks
 
 The protected and judge pages now retain comfortable side gutters on narrow viewports. Real local Firefox browser smoke checks covered all 13 routes at 360, 768 and 1440 pixels (39/39 direct loads, no horizontal overflow or page exceptions). These are local viewport checks, not physical-device coverage. Separate managed Chrome checks on the hosted review preview opened both exact demo orders and read the verified paid and fully refunded USDC terminal statuses from Stellar. The original production deployment was not promoted or modified.
+
+## Second targeted review pass
+
+- [Protected homepage simulation](HOMEPAGE_DEMO.md) is now the default; the original standard example remains accessible. Actual Firefox checks exercised the full simulated protected and standard paths at 360, 768 and 1440px: 39/39 interaction/state/layout checks, no page exceptions or outbound requests during simulation.
+- [Settlement-readiness summary](SETTLEMENT_SUMMARY.md) uses verified recorded principal accounting, immutable terms, exact deadlines and weighted approval; copied snapshots are dated and no messages or transactions are sent.
+- [Separate adversarial Testnet evidence](evidence/ADVERSARIAL_PROOF.md) shows the exact 50% approval boundary, a genuine cutoff, two separate refund claims and terminal zero escrow. Rejected unauthorized and duplicate actions were unsigned preflights; they are not counted as broadcasts.
+- Integrated JavaScript suite with both opt-in live read cases passed 118/118. Production build passed. The local Firefox direct-route smoke suite passed 39/39 at 360, 768 and 1440px. These are local viewport checks rather than physical-device testing. No existing contract or historical fixture was changed.
+- External human recruitment and pilot execution are intentionally not part of this review pass. No adoption or pilot result is claimed.

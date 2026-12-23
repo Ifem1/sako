@@ -6,6 +6,10 @@ A group trip fell through after some friends had already sent money. Getting the
 
 [Open Sako](https://sako-group-orders.vercel.app/) · [Try the judge walkthrough without a wallet](https://sako-group-orders.vercel.app/judge) · [Independently verify the Testnet receipts](EVIDENCE.md) · [Submitted demo and exact receipt map](DEMO_EVIDENCE.md)
 
+## Try protected settlement in 30 seconds
+
+[Open the review candidate’s interactive homepage demo](https://sako-group-orders-git-review-readiness-ifem1s-projects.vercel.app/#order) to rehearse full funding held in escrow, premature approval rejection, sufficient weighted approval, and separate individual refunds using simulated credits only. The original standard mode is still accessible. The [demo walkthrough](HOMEPAGE_DEMO.md) describes the exact sequence and the [judge page](https://sako-group-orders.vercel.app/judge) links genuine Stellar Testnet receipts. The interactive changes described here are on the review candidate until promoted; alternatively run the local demo as described below.
+
 ## How a protected order works
 
 1. **Organizer:** create a quote with the items, supplier’s public Stellar address, funding target and deadlines. Share the link. Anyone can inspect the verified terms without connecting a wallet.
@@ -15,6 +19,10 @@ A group trip fell through after some friends had already sent money. Getting the
 5. **Refunds:** if funding or approval misses its cutoff before settlement, each contributor can sign a separate claim for their own payment. The organizer cannot claim another person’s refund.
 
 Protected orders support **test XLM** and **official Circle test USDC**. [USDC setup and issuer details](USDC.md). The earlier Standard mode remains XLM-only and pays immediately when fully funded.
+
+## Verify the exact boundary
+
+An isolated, faucet-funded [adversarial Testnet experiment](evidence/ADVERSARIAL_PROOF.md) demonstrated that an exact 50% approval holds the full 10 test XLM; after the cutoff, two contributors each claimed 5 and escrow returned to zero. Early approval, supplier self-approval and repeat refund were rejected during unsigned RPC preflight (not failed on-chain broadcasts). This is an engineering check, not user adoption. The new [copyable order summary](SETTLEMENT_SUMMARY.md) shows the actual recorded order state, threshold, deadlines and principal with a dated snapshot.
 
 ## Try it
 

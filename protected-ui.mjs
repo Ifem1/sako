@@ -32,6 +32,28 @@ export function approvalSummary(target,approved,paid=0n,additional=0n) {
   return {threshold,remaining,weight,percent:(weight*10000n%target?'≈':'')+whole+(fraction?'.'+fraction:'')+'%',dominant:weight>=threshold};
 }
 const hex=bytes=>Array.from(bytes??[], b=>b.toString(16).padStart(2,'0')).join('');
+// These amounts describe the order's verified principal accounting, not an
+// independent token-balance query (unsolicited transfers are not order funds).
+export function settlementSnapshot(order,manifest,readAt) {
+  const {symbol}=termsAsset(manifest);
+  const {threshold,remaining}=approvalSummary(order.target,order.approval_weight);
+  const paid=order.status==='Settled'?order.funded:0n;
+  const held=order.funded-order.refunded-paid;
+  if(held<0n)throw Error('Inconsistent Stellar order totals.');
+  const stage=order.status==='Refundable'&&held===0n
+    ?'No recorded contribution remains to refund'
+    :state[order.status][0];
+  const next={
+    AwaitingAcceptance:'Supplier acceptance is required before contributions.',
+    Collecting:amount(order.target-order.funded,symbol)+' still needs funding before the funding deadline.',
+    Funded:'Supplier must declare fulfillment. Full funding has not paid the supplier.',
+    Fulfilled:amount(remaining,symbol)+' more verified approval weight is required; the supplier is not paid yet.',
+    Settled:'Settlement is complete. No further payout or refund is available for this order.',
+    Refundable:held===0n?'No further contribution remains to claim.':'Each contributor must sign their own refund claim with the original wallet.',
+  }[order.status];
+  return {symbol,stage,next,paid,held,refunded:order.refunded,threshold,remaining,readAt};
+}
+const utcTime=seconds=>new Date(Number(seconds)*1000).toISOString().replace('.000Z','Z');
 const localTime=seconds=>new Date(Number(seconds)*1000).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
 const state={
   AwaitingAcceptance:['Awaiting supplier acceptance','The supplier must review and sign these terms before the group can contribute.'],
@@ -58,7 +80,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   const status=msg=>{el('protectedStatus').textContent=msg;};
   mountSupplierDiscovery(doc,host);
   const supplierRoute=host.location.pathname.replace(/\/$/,'')==='/supplier';
-  let current,order,wallet,personal,draft,pending,pendingError,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote,vaultUI,trustCheckId=0,trustState;
+  let current,order,wallet,personal,draft,pending,pendingError,runBusy=false,loadId=0,allReceipts,temporary,finishTemporaryReview,storageQuote,vaultUI,trustCheckId=0,trustState,verifiedSnapshot;
   const thumb=value=>value?value.slice(0,6)+'…'+value.slice(-4):'';
   const node=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const disabled=msg=>!configured&&(status(msg??'Protected settlement is not configured in this build.'),true);
@@ -356,6 +378,39 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       try {await host.navigator.clipboard.writeText(url);el('protectedCopyFallback').hidden=true;status('Order link copied. No wallet is needed to view it.');}
       catch {const field=el('protectedShareText');el('protectedCopyFallback').hidden=false;field.value=url;field.focus();field.select();status('Copy the selected order link.');}
     });
+    el('shareSettlementSummary').onclick=()=>busy(async()=>{
+      const snap=verifiedSnapshot,link=current;
+      if(!snap||!link||!order||Date.now()-snap.readAt>60_000) {
+        status('Refresh Stellar data before copying a verified summary.');return;
+      }
+      const url=new URL('/protected'+protectedFragment(link),host.location.origin).href;
+      const {symbol,paid,held,refunded,threshold,remaining,stage,next,readAt}=snap;
+      const summary=[
+        'Sako · '+link.manifest.title+' (Stellar Testnet; no real money)',
+        'Order state: '+stage+' · read completed '+new Date(readAt).toISOString(),
+        'Supplier: '+order.supplier,
+        'Group goal: '+amount(order.target,symbol)+'; funded: '+amount(order.funded,symbol),
+        'Recorded principal: '+amount(held,symbol)+' held, '+amount(paid,symbol)+' paid to supplier, '+amount(refunded,symbol)+' refunded.',
+        'Funding deadline (UTC): '+utcTime(order.funding_deadline),
+        'Fulfillment/approval deadline (UTC): '+utcTime(order.fulfillment_deadline),
+        'Approval rule: strictly over half of the target (contribution-weighted); minimum '+amount(threshold,symbol)+'. A single wallet above half may authorize payout alone.',
+        'Recorded approval weight: '+amount(order.approval_weight,symbol)+
+          (order.status==='Refundable'||order.status==='Settled'?'; approval closed.':'; '+amount(remaining,symbol)+' remaining.'),
+        'Next step: '+next,
+        'Terms are fixed. If a required deadline is missed, each eligible contributor must claim their own refund using their original wallet; no automatic refund or independent delivery guarantee.',
+        'Snapshot only; verify the latest state and terms at '+url,
+      ].join('\n');
+      try {
+        await host.navigator.clipboard.writeText(summary);
+        if(verifiedSnapshot===snap&&current===link){
+          el('settlementCopyFallback').hidden=true;status('Verified order snapshot copied. The link opens current Stellar data.');
+        }
+      } catch {
+        if(verifiedSnapshot!==snap||current!==link)return;
+        const field=el('settlementShareText');el('settlementCopyFallback').hidden=false;
+        field.value=summary;field.focus();field.select();status('Copy the selected order snapshot.');
+      }
+    });
     el('supplierAccept').onclick=()=>act('accept');
     el('supplierFulfill').onsubmit=e=>{e.preventDefault();return act('declare_fulfillment',new host.FormData(e.currentTarget).get('reference'));};
     el('contributeProtected').elements.amount.oninput=renderProjectedWeight;
@@ -433,6 +488,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
   async function load({preserveStatus=false}={}) {
     loadId++;
     current=order=personal=draft=undefined;
+    invalidateSummary('Waiting for current Stellar data.');
     clearStorageQuote();el('storageRecovery').hidden=true;el('restoreMessage').textContent='';
     el('reviewProtected').hidden=el('viewProtected').hidden=el('protectedCopyFallback').hidden=true;
     el('verifiedReference').textContent='';
@@ -468,9 +524,52 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     }
     return signer;
   }
+  function invalidateSummary(message) {
+    verifiedSnapshot=undefined;
+    el('shareSettlementSummary').disabled=true;
+    el('settlementCopyFallback').hidden=true;
+    el('settlementShareText').value='';
+    el('settlementCheckedAt').textContent=message;
+    el('settlementNext').textContent=message;
+  }
+  function renderSettlement(order,manifest) {
+    const snap=settlementSnapshot(order,manifest,Date.now());
+    verifiedSnapshot=snap;
+    el('settlementHeld').textContent=amount(snap.held,snap.symbol);
+    el('settlementPaid').textContent=amount(snap.paid,snap.symbol);
+    el('settlementRefunded').textContent=amount(snap.refunded,snap.symbol);
+    el('settlementRecipient').textContent=order.supplier;
+    el('settlementFundingDeadline').textContent=utcTime(order.funding_deadline);
+    el('settlementApprovalDeadline').textContent=utcTime(order.fulfillment_deadline);
+    el('settlementCheckedAt').textContent='Stellar Testnet read completed '+new Date(snap.readAt).toISOString()+'. Refresh before acting.';
+    el('shareSettlementSummary').disabled=false;
+    el('settlementNext').textContent=snap.next;
+  }
+  function renderSettlementNext() {
+    if(!verifiedSnapshot||!order)return;
+    const snap=verifiedSnapshot,w=wallet?.publicKey(),supplier=w===order.supplier;
+    let next=snap.next;
+    const open=!['Settled','Refundable'].includes(order.status);
+    if(pending||pendingError)next='A previous transaction needs checking. Reconcile it before taking another action.';
+    else if(w&&supplier&&order.status==='AwaitingAcceptance')
+      next='Your wallet is the named supplier. Review the fixed terms, then accept only if they work for you.';
+    else if(w&&supplier&&order.status==='Funded')
+      next='Your wallet is the named supplier. Declare fulfillment only after providing what the group agreed to buy.';
+    else if(w&&!supplier&&personal&&order.status==='Collecting')
+      next='Your wallet can contribute. Review your share, the approval rule and deadlines before signing.';
+    else if(w&&!supplier&&personal&&order.status==='Fulfilled'&&personal.paid>0n&&!personal.approved)
+      next='Your wallet can approve. Check fulfillment first: your approval may trigger payment.';
+    else if(w&&!supplier&&personal&&order.status==='Refundable'&&snap.held>0n)
+      next=personal.paid>0n?'Your wallet can claim '+amount(personal.paid,snap.symbol)+'. The refund is not automatic.':'No remaining claim was recorded for this wallet.';
+    else if(!w&&(open||snap.held>0n))next+=' Connect the relevant wallet to see your actions.';
+    else if(w&&!supplier&&!personal&&(open||snap.held>0n))next+=' Your wallet’s participation is not verified; refresh before acting.';
+    el('settlementNext').textContent=next;
+  }
   async function refresh() {
     if(!current||!configured)return;
     const link=current,ticket=++loadId;
+    personal=undefined;
+    invalidateSummary('Refreshing from Stellar Testnet; previous values may be outdated.');
     try {
       const latest=await lookup(link,{enabledUsdc});
       if(link!==current||ticket!==loadId)return;
@@ -497,6 +596,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       el('protectedProof').textContent=proof?'Fulfillment fingerprint on Stellar: '+proof:'No fulfillment declaration recorded.';
       el('verifyFulfillment').hidden=!proof;
       el('protectedFreshness').textContent='Verified against Stellar Testnet in this view.';
+      renderSettlement(order,link.manifest);
       el('inspectProtected').href='https://stellar.expert/explorer/testnet/contract/'+link.id;
       const activeWallet=wallet?.publicKey();
       let result;
@@ -506,7 +606,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
       personal=result;renderActions();rememberedReceipt();
     } catch(err) {
       if(link===current&&ticket===loadId) {
-        order=personal=undefined;renderActions();
+        order=personal=undefined;invalidateSummary('Unable to verify a current snapshot.');renderActions();
         el('protectedFreshness').textContent='Unable to verify current Stellar state. Financial actions are disabled.';
         el('viewProtected').hidden=true;
       }
@@ -591,6 +691,7 @@ export async function mountProtected(doc,host,{provider=freighter,configured=pro
     el('refundHelp').textContent=fullyRefunded?'All recorded contributions have been returned. No further refund claims remain.':!w?'Refunds must be claimed using the same wallet that contributed. Connect or unlock it to check your share.':pending?'A transaction is unresolved. Check its status before trying again.':!personal?'Your refundable amount could not be verified. Refresh Stellar data, or check storage recovery if unavailable.':personal.paid===0n?'There is no remaining refundable contribution for this wallet. It may have already been claimed.':'Use Claim my refund below. Refunds return to this wallet, not the organizer. Test XLM is needed for network fees.';
     if(!refund.hidden)el('protectedRefundAmount').textContent='You can claim '+amount(personal.paid,symbol)+'.';
     renderProjectedWeight();
+    renderSettlementNext();
     el('signCreateProtected').disabled=!!pending||runBusy;
   }
   async function busy(fn) {

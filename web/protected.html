@@ -132,11 +132,29 @@
       <div class="protected-inline"><button id="saveProtected" class="link" type="button">Save in this browser</button><button id="shareProtected" type="button" class="secondary">Copy order link</button></div>
     </div>
     <label id="protectedCopyFallback" hidden>Copy the order link<input id="protectedShareText" readonly></label>
+    <section class="settlement-snapshot" aria-labelledby="settlementHeading">
+      <div class="settlement-heading"><div><p class="kicker">Verified order · Stellar Testnet</p><h3 id="settlementHeading">Settlement readiness</h3></div>
+        <button id="shareSettlementSummary" type="button" class="secondary" disabled>Copy verified summary</button></div>
+      <label id="settlementCopyFallback" class="settlement-copy" hidden>Copy this dated snapshot<textarea readonly rows="6" id="settlementShareText"></textarea></label>
+      <p class="hint" id="settlementCheckedAt" role="status"></p>
+      <div class="settlement-flow" aria-label="Recorded order principal">
+        <div><span>Held in order</span><strong id="settlementHeld"></strong></div>
+        <div><span>Paid to supplier</span><strong id="settlementPaid"></strong></div>
+        <div><span>Refunded to buyers</span><strong id="settlementRefunded"></strong></div>
+      </div>
+      <p class="hint settlement-accounting">Order principal recorded by the contract; not an independent wallet-balance check. Full funding does not guarantee payment.</p>
+      <dl class="settlement-key">
+        <div><dt>Named supplier wallet</dt><dd id="settlementRecipient"></dd></div>
+        <div><dt>Funding deadline (UTC)</dt><dd id="settlementFundingDeadline"></dd></div>
+        <div><dt>Fulfillment &amp; approval deadline (UTC)</dt><dd id="settlementApprovalDeadline"></dd></div>
+      </dl>
     <div class="metrics">
       <section><p class="kicker">Group funding</p><p class="amount-mark" id="protectedFunding"></p><progress id="protectedMeter" max="100" value="0" aria-label="Group funding" ></progress><p id="protectedRaisedLine" class="hint"></p></section>
       <section><p class="kicker">Payout approval</p><p class="amount-mark" id="protectedApproval"></p><p id="approvalThreshold" class="hint"></p><p id="approvalRemaining" class="hint" role="status"></p><p class="hint">Approval follows money contributed, not headcount. A single wallet above 50% can authorize payout after the supplier’s declaration.</p></section>
     </div>
     <p class="notice-line" id="protectedPhase"></p>
+      <p class="settlement-next"><span class="kicker">Next step</span><span id="settlementNext" aria-live="polite"></span></p>
+    </section>
     <details open class="terms"><summary>Agreed order terms</summary><dl id="viewTerms" class="protected-terms"></dl><p id="protectedProof"></p><p id="protectedFreshness" class="hint"></p></details>
     <button class="link" id="refreshProtected" type="button">Refresh Stellar data</button><a class="link" id="inspectProtected" target="_blank" rel="noopener noreferrer">Inspect contract ↗</a>
     <form id="verifyFulfillment" class="terms" hidden>

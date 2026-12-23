@@ -53,3 +53,15 @@ test('proof-first links map exactly to the submitted hosted USDC demo without re
  assert.ok(section.compareDocumentPosition(doc.querySelector('.judge-grid'))&dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
  dom.window.close();
 });
+
+test('separate adversarial evidence links bind confirmed receipts and label unbroadcast probes',()=>{
+ const dom=new JSDOM(read('web/judge.html'),{url:'https://example.test/judge'});
+ const doc=dom.window.document, section=doc.querySelector('[aria-labelledby=adversarial-heading]');
+ const rows=read('evidence/adversarial-testnet-2026-12-23.jsonl').trim().split('\n').map(JSON.parse);
+ const labels=['first-exact-half-approval','first-refund','second-refund'];
+ assert.deepEqual([...section.querySelectorAll('a')].filter(a=>a.origin==='https://stellar.expert').map(a=>a.pathname.split('/').at(-1)),labels.map(label=>rows.find(r=>r.label===label&&r.kind==='confirmed').hash));
+ assert.match(section.textContent,/unsigned RPC preflight/i);
+ assert.match(section.textContent,/not broadcast/i);
+ assert.match(section.textContent,/not customer adoption/i);
+ dom.window.close();
+});
