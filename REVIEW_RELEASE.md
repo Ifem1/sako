@@ -22,3 +22,7 @@ Recruit one actual supplier or small business owner, one organizer and preferabl
 4. Record invitations, actual participants, attempted versus completed tasks, assistance needed, first-contribution time, correct understanding of approval and refund rules, supplier willingness and objections, and each refund receipt. Record failures and dropouts. Target at least 80% unassisted completion and comprehension and exact recovery for all legitimately claimed amounts; do not report targets as observed results.
 
 Ask the supplier what protections would be needed against withheld payment and what terms they would accept. Ask contributors whether they understood who can approve, who can claim, and whether they would use this in a real purchase. Publish only consented, anonymized feedback and genuine test outcomes. No external participants or pilot results are claimed yet.
+
+## Review candidate browser checks
+
+The protected and judge pages now retain comfortable side gutters on narrow viewports. Real local Firefox browser smoke checks covered all 13 routes at 360, 768 and 1440 pixels (39/39 direct loads, no horizontal overflow or page exceptions). These are local viewport checks, not physical-device coverage. Separate managed Chrome checks on the hosted review preview opened both exact demo orders and read the verified paid and fully refunded USDC terminal statuses from Stellar. The original production deployment was not promoted or modified.

@@ -43,3 +43,4 @@
 .settlement-risk p{margin:.5rem 0;line-height:1.5}
 .weight-warning{border-left:3px solid #9b554b;padding:.55rem .8rem;background:#f5e3df;color:#5e2938}
 #projectedVotingWeight:empty{display:none}
+@media(max-width:1040px){.protected-workspace{padding-inline:clamp(18px,4vw,40px)}}
