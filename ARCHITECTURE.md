@@ -14,7 +14,7 @@ flowchart LR
   Contract -->|Audit committed result| Evidence[Public ledger and transaction receipts]
 ```
 
-The app verifies each order against its pinned WASM identity. Existing Standard orders route to V1; new protected XLM orders use V2, protected official Circle Testnet USDC orders use V3, and the preview offers V4 native XLM with immutable alternative approval thresholds. Protected orders keep the quote and total in instance storage and a separate persistent entry per contributor. V3 confirms the official USDC Stellar Asset Contract; amounts use seven-decimal integer units. Fees for both assets are in test XLM. Fixed, versioned order terms are not editable after creation.
+The app verifies each order against its pinned WASM identity. Existing Standard orders route to V1; new protected XLM orders default to V2, official Circle Testnet USDC orders use V3, and the live Testnet application offers V4 native XLM with immutable alternative approval thresholds. Protected orders keep the quote and total in instance storage and a separate persistent entry per contributor. V3 confirms the official USDC Stellar Asset Contract; amounts use seven-decimal integer units. Fees for both assets are in test XLM. Fixed, versioned order terms are not editable after creation.
 
 1. Organizer creates a protected quote with funding and fulfillment cutoffs.
 2. The named supplier signs acceptance of the exact terms before any payment is accepted.

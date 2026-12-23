@@ -1,6 +1,6 @@
-# Sako protected V4 (isolated XLM policy prototype)
+# Sako protected V4 (experimental XLM policy contract on Stellar Testnet)
 
-**Experimental; not enabled by any production route.** V1, V2, V3 remain untouched. The protected application still uses the existing V2 XLM / V3 USDC strict-majority mechanism.
+**Experimental, enabled in the live Testnet application as of December 23, 2026.** V1, V2 and V3 remain untouched. The protected application defaults to V2 strict-majority XLM, uses V3 strict-majority official USDC, and offers V4 two-thirds or unanimity for new XLM orders.
 
 V4 adds an immutable integer policy in the constructor and stored order. It accepts only the native XLM asset contract and exact Stellar Testnet network ID. Existing protected order behavior is unchanged except for the approval condition; the final eligible approval pays the fixed supplier atomically.
 
@@ -28,7 +28,7 @@ If `CARGO_TARGET_DIR` is set, the WASM is under that directory. The compiler ret
 
 The optional `scripts/v4-policy-testnet.mjs` proof requires explicit `SAKO_TESTNET_WRITE=1` and accepts a release WASM path and output JSON path. It funds only disposable wallets with official Friendbot test XLM. It uses fresh orders, never modifies historical evidence, stops on a failed assertion and does not automatically retry submissions. Keep the output as evidence only when the full run completes, and independently verify its actual receipt hashes.
 
-Do not enable V4 in the application until signed Testnet payout/refund proof, independent reconciliation, version-aware UI, wallet discovery, history, restoration and browser verification are complete. This prototype does not alter historical deployments or enable V4 USDC.
+V4's release was gated on signed Testnet payout and refund proof, independent reconciliation, version-aware UI and local regression tests, plus a genuine hosted creation-to-payout journey. Live archival restoration and native extension signing remain unverified. V4 does not alter historical deployments or enable V4 USDC.
 
 
 ## Signed disposable Testnet experiment
@@ -49,4 +49,4 @@ The threshold checks use exact stroops. At exactly 50% approval, strict-majority
 node scripts/verify-v4-policy-evidence.mjs evidence/v4-policy-testnet.json /path/to/reproduced/sako_protected_policy.wasm
 ```
 
-**Branch-only integration:** the optional native-XLM selector includes original V2 strict majority, V4 two-thirds, and V4 unanimity; V4 strict majority remains callable through the SDK. Version-aware manifest checks, scoped local wallet intent, storage quote and discovery/history routes are covered by local JS regression tests (130/130 passed with the opt-in public read-only cases). The actual deployed Testnet V4 order reads succeeded through the version-aware SDK. An actual Firefox local narrow-width policy review succeeded, but browser-to-public-RPC transport failed in this local runner. No hosted end-to-end V4 signing, native extension integration, live archival restoration, or production deployment is claimed; those require separate verification before release.
+**Live Testnet integration:** the native-XLM selector includes original V2 strict majority, V4 two-thirds, and V4 unanimity; V4 strict majority remains callable through the SDK. The combined release passed 134/134 JavaScript tests and four CI jobs. The [hosted browser proof](../evidence/HOSTED_V4.md) independently reconciles five signed actions and a 1-XLM payout with zero escrow. All four SDK proof orders and both original hosted USDC outcomes were read and verified on production without a wallet. [CI run on the deployed revision](https://github.com/Ifem1/sako/actions/runs/51401810153). Hosted V4 refund signing was not repeated; the actual V4 timeout refunds are proven by the SDK experiment above. Native Varial signing and live archival restoration remain unverified.

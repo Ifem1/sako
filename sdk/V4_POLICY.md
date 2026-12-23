@@ -1,6 +1,6 @@
-# Configurable approval policies (isolated Testnet prototype)
+# Configurable approval policies (experimental Testnet V4)
 
-This module is a versioned, XLM-only SDK prototype. The isolated readiness preview exposes two-thirds and unanimity in the XLM creation form; production promotion is separate. It does not modify a V1/V2/V3 manifest or contract.
+This module is a versioned, XLM-only SDK prototype. The live Testnet application exposes two-thirds and unanimity in the XLM creation form. It does not modify a V1/V2/V3 manifest or contract.
 Do not use mainnet or real funds.
 
 The immutable V4 manifest includes `version:4, asset:'XLM', policy` and the
@@ -32,7 +32,7 @@ proof of delivery, arbitration, or supplier insurance.
 Import from `sdk/v4.mjs`. Every read/write requires `wasmHash` from the
 independently reviewed V4 build; **never trust a hash supplied by an invitation
 or by the contract/RPC response itself**. The SDK checks the exact Testnet
-network and refuses all known older release hashes. The preview adapter supplies the pinned release hash; the standalone SDK still requires the caller to pin it.
+network and refuses all known older release hashes. The application adapter supplies the pinned release hash; the standalone SDK still requires the caller to pin it.
 
 ```js
 import {createOrder,createdOrderId,readOrder,submitOrderAction,POLICY} from './sdk/v4.mjs';
