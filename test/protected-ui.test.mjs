@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {JSDOM} from 'jsdom';
 import {Keypair, Networks, StrKey} from '@stellar/stellar-sdk';
-import {mountProtected,approvalSummary} from '../protected-ui.mjs';
+import {mountProtected,approvalSummary,settlementSnapshot} from '../protected-ui.mjs';
 import {MAX_FRAGMENT,hashManifest,parseProtectedFragment,protectedFragment,validateDraft,token} from '../protected-network.mjs';
 
 const HTML=readFileSync(new URL('../web/protected.html',import.meta.url),'utf8');
@@ -249,4 +249,98 @@ test('refund help distinguishes guest, verified refundable balance, and complete
  const complete=await fixture(t,'/protected'+hash,{lookup:async()=>({...base('Refundable'),refunded:25_000_000n})});
  assert.equal(complete.e('refundProtected').hidden,true);
  assert.match(complete.text('refundHelp'),/No further refund claims remain/);
+});
+
+
+test('settlement summary reconciles recorded principal while funding, held, settled and partially or fully refunded',()=>{
+ const sample=[
+  ['Collecting',25_000_000n,0n,25_000_000n,0n],
+  ['Funded',target,0n,target,0n],
+  ['Fulfilled',target,0n,target,0n],
+  ['Settled',target,0n,0n,target],
+  ['Refundable',target,10_000_000n,40_000_000n,0n],
+  ['Refundable',target,target,0n,0n],
+ ];
+ for(const [status,funded,refunded,held,paid] of sample){
+  const order={...base(status),funded,refunded,approval_weight:status==='Settled'?30_000_000n:0n};
+  const summary=settlementSnapshot(order,manifest,1000);
+  assert.equal(summary.held,held);
+  assert.equal(summary.paid,paid);
+  assert.equal(summary.refunded,refunded);
+  assert.equal(summary.held+summary.paid+summary.refunded,funded);
+  assert.equal(summary.threshold,25_000_001n);
+  assert.equal(summary.readAt,1000);
+ }
+ assert.throws(()=>settlementSnapshot({...base('Settled'),funded:target,refunded:1n},manifest,1000),/Inconsistent/);
+ const usdc=settlementSnapshot({...base('Funded'),funded:target},{...manifest,version:3,asset:'USDC'},2000);
+ assert.equal(usdc.symbol,'USDC');
+});
+
+test('public snapshot copy includes dated verified terms, precise UTC deadlines and no buyer secrets',async t=>{
+ const f=await fixture(t,'/protected'+hash,{lookup:async()=>({...base('Funded'),funded:target})});
+ let text;
+ Object.defineProperty(f.w.navigator,'clipboard',{value:{writeText:async v=>{text=v;}}});
+ assert.equal(f.text('settlementHeld'),'5 test XLM');
+ assert.equal(f.text('settlementPaid'),'0 test XLM');
+ assert.equal(f.text('settlementRefunded'),'0 test XLM');
+ assert.equal(f.text('settlementRecipient'),supplier);
+ assert.match(f.text('settlementFundingDeadline'),/Z$/);
+ assert.match(f.text('settlementNext'),/Supplier must declare fulfillment/);
+ await f.click('shareSettlementSummary');
+ assert.match(text,/read completed \d{4}-\d\d-\d\dT/);
+ assert.match(text,/Recorded principal: 5 test XLM held, 0 test XLM paid to supplier, 0 test XLM refunded/);
+ assert.match(text,/Approval rule: strictly over half of the target/);
+ assert.match(text,/2.5000001 test XLM/);
+ assert.match(text,/no automatic refund or independent delivery guarantee/);
+ assert.ok(text.includes(new URL('/protected'+hash,f.w.location.origin).href));
+ assert.ok(text.includes(supplier));
+ assert.ok(!text.includes(buyer));
+ assert.equal(f.e('settlementCopyFallback').hidden,true);
+});
+
+test('summary clipboard failure exposes exact selectable text, then a failed refresh clears it and disables copy',async t=>{
+ let failed=false;
+ const f=await fixture(t,'/protected'+hash,{lookup:async()=>{if(failed)throw Error('Stellar unavailable');return base('Collecting');}});
+ Object.defineProperty(f.w.navigator,'clipboard',{value:{writeText:async()=>{throw Error('denied');}}});
+ await f.click('shareSettlementSummary');
+ assert.equal(f.e('settlementCopyFallback').hidden,false);
+ assert.match(f.e('settlementShareText').value,/Sako · December trip/);
+ assert.equal(f.e('settlementShareText').selectionEnd,f.e('settlementShareText').value.length);
+ failed=true;await f.click('refreshProtected');
+ assert.equal(f.e('shareSettlementSummary').disabled,true);
+ assert.equal(f.e('settlementCopyFallback').hidden,true);
+ assert.equal(f.e('settlementShareText').value,'');
+ assert.equal(f.e('viewProtected').hidden,true);
+});
+
+test('settlement snapshot stays public across buyer/supplier connection changes and clears role copy while participation cannot be verified',async t=>{
+ let address=supplier,unknown=false;
+ const f=await fixture(t,'/protected'+hash,{
+  lookup:async()=>({...base('Funded'),funded:target}),
+  provider:{...provider(supplier),requestAccess:async()=>({address})},
+  participation:async()=>{if(unknown)throw Error('archived');return {paid:address===buyer?20_000_000n:0n,approved:false};}
+ });
+ await f.click('protectedConnect');
+ assert.match(f.text('settlementNext'),/Your wallet is the named supplier/);
+ await f.click('protectedDisconnect');
+ assert.match(f.text('settlementNext'),/Connect the relevant wallet/);
+ assert.doesNotMatch(f.text('settlementNext'),/Your wallet is the named supplier/);
+ address=buyer;unknown=true;
+ await f.click('protectedConnect');
+ assert.match(f.text('settlementNext'),/participation is not verified/);
+ assert.doesNotMatch(f.text('settlementNext'),/Your wallet is the named supplier/);
+ assert.equal(f.text('settlementHeld'),'5 test XLM');
+});
+
+test('copy cannot reuse an earlier snapshot while a fresh Stellar lookup is outstanding',async t=>{
+ let nextRead,reads=0;
+ const f=await fixture(t,'/protected'+hash,{lookup:async()=>++reads===1?base('Collecting'):new Promise(resolve=>{nextRead=resolve;})});
+ assert.equal(f.e('shareSettlementSummary').disabled,false);
+ const loading=f.click('refreshProtected');
+ assert.equal(f.e('shareSettlementSummary').disabled,true);
+ assert.match(f.text('settlementCheckedAt'),/previous values may be outdated/);
+ nextRead({...base('Funded'),funded:target});
+ await loading;
+ assert.equal(f.e('shareSettlementSummary').disabled,false);
+ assert.equal(f.text('settlementHeld'),'5 test XLM');
 });
